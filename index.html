@@ -416,9 +416,57 @@
       justify-content: center;
     }
     .tx-tile-media.mic-media {
-      aspect-ratio: 16 / 4;
+      aspect-ratio: auto;
+      min-height: 112px;
       background: var(--bg-canvas);
+      padding: 10px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 8px;
     }
+    .tx-mic-preamp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tx-mic-meter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tx-mic-meter-track {
+      flex: 1;
+      height: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .tx-mic-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-green);
+      transition: width 0.04s linear;
+    }
+    .tx-mic-meter-fill.warn { background: var(--accent-amber); }
+    .tx-mic-meter-fill.clip { background: var(--accent-red); }
+    .clip-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 16px;
+      padding: 0 5px;
+      border-radius: var(--radius);
+      font-family: var(--font-bold);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      background: var(--accent-red);
+      color: #FFFFFF;
+      opacity: 0.18;
+    }
+    .clip-badge.active { opacity: 1; }
     .tx-tile-media video {
       width: 100%;
       height: 100%;
@@ -937,9 +985,10 @@
           <option value="VP8">VP8</option>
         </select>
         <select id="txQuality" class="select" title="Bitrate Profile" onchange="onTxEncodingChange()">
-          <option value="6000000">6.0M LITE</option>
+          <option value="6000000">6.0M ECO</option>
           <option value="10000000" selected>10.0M STD</option>
-          <option value="14000000">14.0M HIGH</option>
+          <option value="15000000">15.0M HIGH</option>
+          <option value="20000000">20.0M PRO</option>
         </select>
         <select id="txDegradation" class="select" title="Priority" onchange="onTxEncodingChange()">
           <option value="maintain-resolution" selected>SHARP 1080P</option>
@@ -995,8 +1044,10 @@
     <header class="topbar">
       <div class="bar-group">
         <span id="rxStatusPill" class="pill"><span class="dot"></span> CONNECTING</span>
-        <button id="rxRoomCodePill" class="pill pill-code pill-code-btn tabular" title="Click to switch room code" onclick="openSwitchCodeModal()">-----</button>
-        <button class="btn btn-xs" onclick="openSwitchCodeModal()">SWITCH CODE</button>
+        <span id="rxRoomCodePill" class="pill pill-code tabular">-----</span>
+        <input id="rxInlineCodeInput" class="code-input" type="text" maxlength="16" placeholder="SWITCH" aria-label="Switch Room Code"
+               onkeydown="if(event.key==='Enter') submitInlineSwitchCode()" />
+        <button class="btn btn-xs" onclick="submitInlineSwitchCode()">GO</button>
         <span id="rxLatencyText" class="stat-text">-- ms</span>
         <button class="btn btn-xs" onclick="manualReconnectRx()">RETRY</button>
       </div>
@@ -1083,7 +1134,13 @@
         <div class="audio-strip master-strip">
           <div class="audio-strip-top">
             <span class="font-bold" style="font-size:10px; letter-spacing:0.08em;">MASTER OUTPUT</span>
-            <span class="tag">LIMITER -2dB</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <select id="rxWavBitDepth" class="select select-xs" title="WAV Recording Bit Depth" onchange="onWavBitDepthChange(this.value)">
+                <option value="24" selected>24-BIT 48KHZ</option>
+                <option value="16">16-BIT 48KHZ</option>
+              </select>
+              <span class="tag">LIMITER -0.3dB</span>
+            </div>
           </div>
           <div class="audio-strip-mid">
             <div class="fader-wrap">
@@ -1130,10 +1187,10 @@
     const TX_ROOM_KEY = 'bc_tx_pin_v6';
     const TX_CFG_KEY = 'bc_tx_cfg_v6';
     const RX_CFG_PREFIX = 'bc_rx_cfg_v6_';
-    const MAX_AUDIO_BPS = 128000;
-    const AUDIO_BITRATES = [32000, 64000, 96000, 128000];
-
-    const PEER_OPTIONS = {
+    const MAX_AUDIO_BPS = 510000;
+    const DEFAULT_MIC_BPS = 510000;
+    const DEFAULT_VIDEO_AUDIO_BPS = 320000;
+    const AUDIO_BITRATES = [64000, 128000, 192000, 256000, 320000, 510000];
       pingInterval: 5000,
       debug: 0,
       config: {
@@ -1173,7 +1230,9 @@
         feeds: [],
         viewers: new Map(),
         devices: { video: [], audio: [] },
-        telemetryTimer: null
+        telemetryTimer: null,
+        micMeterRafId: null,
+        lastMicMeterTs: 0
       },
 
       rx: {
@@ -1196,9 +1255,10 @@
         masterGain: null,
         masterLimiter: null,
         masterVolume: 100, // 0..200, center=100
+        wavBitDepth: 24,
         videoFeeds: new Map(),
         audioChannels: new Map(),
-        saved: { layoutMode: 'grid', masterVolume: 100, boxes: {}, audio: {} },
+        saved: { layoutMode: 'grid', masterVolume: 100, wavBitDepth: 24, boxes: {}, audio: {} },
         isRecordingAll: false,
         recAllStart: 0,
         recAllTimer: null,
@@ -1307,25 +1367,25 @@
       enterReceiverMode(code, true);
     }
 
+    function submitInlineSwitchCode() {
+      const input = document.getElementById('rxInlineCodeInput');
+      const code = normalizeRoomCode(input.value);
+      if (!code) {
+        showToast('ENTER A ROOM CODE');
+        input.focus();
+        return;
+      }
+      input.value = '';
+      enterReceiverMode(code, true);
+    }
+
     function exitReceiverMode() {
       enterTransmitterMode(true);
     }
 
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-    const clampAudioBps = (bps) => Math.min(MAX_AUDIO_BPS, Math.max(32000, parseInt(bps, 10) || MAX_AUDIO_BPS));
-
-    function showToast(msg, ok = false, duration = 2000) {
-      const host = document.getElementById('toastHost');
-      const el = document.createElement('div');
-      el.className = 'toast' + (ok ? ' ok' : '');
-      el.textContent = msg;
-      host.appendChild(el);
-      setTimeout(() => el.remove(), duration);
-    }
-
-    function fmtDuration(ms) {
-      const s = Math.max(0, Math.floor(ms / 1000));
-      const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+    const clampAudioBps = (bps) => Math.min(MAX_AUDIO_BPS, Math.max(64000, parseInt(bps, 10) || DEFAULT_MIC_BPS));
+    const formatBpsLabel = (bps) => bps >= 510000 ? '510k MAX' : `${Math.round(bps / 1000)}k`;
       const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
       const ss = String(s % 60).padStart(2, '0');
       return `${hh}:${mm}:${ss}`;
@@ -1390,7 +1450,7 @@
     }
 
     /* =========================================================================
-       SDP MUNGING: HARDWARE H.264 FIRST + BITRATE FLOOR + OPUS MAX 128K
+       SDP MUNGING: HARDWARE H.264 FIRST + BITRATE FLOOR + OPUS 510K BROADCAST
        ========================================================================= */
     function transformSdpForBroadcast(sdp, codecPref, videoBps, audioBps) {
       const videoKbps = Math.round(videoBps / 1000);
@@ -1459,25 +1519,29 @@
           }
           sections[sIdx] = filtered.join('\r\n').slice(2);
         } else if (lines[0].startsWith('m=audio ')) {
+          const mParts = lines[0].split(' ');
+          const header = mParts.slice(0, 3);
+          const pts = mParts.slice(3);
           let opusPt = null;
           for (const l of lines) {
             const rm = l.match(/^a=rtpmap:(\d+)\s+opus\/48000/i);
             if (rm) { opusPt = rm[1]; break; }
           }
           if (opusPt) {
+            const reordered = [opusPt, ...pts.filter(p => p !== opusPt)];
+            lines[0] = [...header, ...reordered].join(' ');
+
             const fmtpPrefix = `a=fmtp:${opusPt} `;
             const fIdx = lines.findIndex(l => l.startsWith(fmtpPrefix));
+            const opusParams = `stereo=1;sprop-stereo=1;cbr=1;usedtx=0;useinbandfec=1;maxplaybackrate=48000;sprop-maxcapturerate=48000;maxaveragebitrate=${aBps};minptime=10`;
             if (fIdx !== -1) {
               const cleaned = lines[fIdx]
-                .replace(/;?\s*maxaveragebitrate=\d+/gi, '')
-                .replace(/;?\s*stereo=\d+/gi, '')
-                .replace(/;?\s*sprop-stereo=\d+/gi, '')
-                .replace(/;?\s*usedtx=\d+/gi, '');
-              lines[fIdx] = `${cleaned};maxaveragebitrate=${aBps};stereo=1;sprop-stereo=1;usedtx=0`;
+                .replace(/;?\s*(maxaveragebitrate|stereo|sprop-stereo|usedtx|cbr|useinbandfec|maxplaybackrate|sprop-maxcapturerate|minptime)=\d+/gi, '');
+              lines[fIdx] = `${cleaned};${opusParams}`;
             } else {
               const rIdx = lines.findIndex(l => l.startsWith(`a=rtpmap:${opusPt} `));
               if (rIdx !== -1) {
-                lines.splice(rIdx + 1, 0, `${fmtpPrefix}minptime=10;useinbandfec=1;maxaveragebitrate=${aBps};stereo=1;sprop-stereo=1;usedtx=0`);
+                lines.splice(rIdx + 1, 0, `${fmtpPrefix}${opusParams}`);
               }
             }
           }
@@ -1520,8 +1584,38 @@
     }
 
     /* =========================================================================
-       4-TIER NON-STRICT 1080p60 CAMERA ACQUISITION
+       STUDIO RAW vs VOICE DSP AUDIO CONSTRAINTS & 4-TIER 1080p60 CAMERA
        ========================================================================= */
+    function buildAudioConstraints(deviceId, mode = 'STUDIO') {
+      const isStudio = mode !== 'VOICE';
+      const base = {
+        echoCancellation: !isStudio,
+        noiseSuppression: !isStudio,
+        autoGainControl: !isStudio,
+        channelCount: { ideal: 2 },
+        sampleRate: { ideal: 48000 },
+        sampleSize: { ideal: 24 },
+        latency: { ideal: 0 }
+      };
+      if (isStudio) {
+        base.googEchoCancellation = false;
+        base.googAutoGainControl = false;
+        base.googNoiseSuppression = false;
+        base.googHighpassFilter = false;
+      }
+      if (deviceId) base.deviceId = { ideal: deviceId };
+      return base;
+    }
+
+    function applyAudioTrackContentHint(stream, mode = 'STUDIO') {
+      const hint = mode === 'VOICE' ? 'speech' : 'music';
+      stream.getAudioTracks().forEach(t => {
+        if ('contentHint' in t) {
+          try { t.contentHint = hint; } catch {}
+        }
+      });
+    }
+
     async function acquireCameraStream(sourceValue, includeAudio = true) {
       const target = {};
       if (sourceValue === 'facing:user') target.facingMode = { ideal: 'user' };
@@ -1544,10 +1638,12 @@
         try {
           if (includeAudio) {
             try {
-              return await navigator.mediaDevices.getUserMedia({
+              const s = await navigator.mediaDevices.getUserMedia({
                 video: videoConstraint,
-                audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } }
+                audio: buildAudioConstraints(undefined, 'STUDIO')
               });
+              applyAudioTrackContentHint(s, 'STUDIO');
+              return s;
             } catch (e) {
               if (e.name !== 'NotReadableError' && e.name !== 'AbortError') {
                 return await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
@@ -1592,8 +1688,11 @@
 
     function teardownTransmitter() {
       if (app.tx.telemetryTimer) { clearInterval(app.tx.telemetryTimer); app.tx.telemetryTimer = null; }
+      stopTxMicMeterLoop();
       app.tx.feeds.forEach(f => {
         f._intentionalStop = true;
+        teardownTxPreamp(f);
+        if (f.rawStream) f.rawStream.getTracks().forEach(t => t.stop());
         f.stream.getTracks().forEach(t => t.stop());
         if (f.el) f.el.remove();
       });
@@ -1880,7 +1979,8 @@
           muted: Boolean(preset?.muted),
           blackout: false,
           revoked: false,
-          audioBitrate: clampAudioBps(preset?.audioBitrate || MAX_AUDIO_BPS)
+          audioMode: 'STUDIO',
+          audioBitrate: clampAudioBps(preset?.audioBitrate || DEFAULT_VIDEO_AUDIO_BPS)
         });
       } catch (err) {
         if (err.name === 'NotReadableError' || err.name === 'AbortError') showSingleCamNotice();
@@ -1910,7 +2010,8 @@
           muted: false,
           blackout: false,
           revoked: false,
-          audioBitrate: MAX_AUDIO_BPS
+          audioMode: 'STUDIO',
+          audioBitrate: DEFAULT_VIDEO_AUDIO_BPS
         });
       } catch {}
     }
@@ -1921,41 +2022,224 @@
         const nextMic = preset?.sourceValue
           || app.tx.devices.audio.find(d => d.deviceId && !usedMicIds.has(d.deviceId))?.deviceId
           || undefined;
+        const audioMode = preset?.audioMode === 'VOICE' ? 'VOICE' : 'STUDIO';
 
-        let stream;
+        let rawStream;
         try {
-          stream = await navigator.mediaDevices.getUserMedia({
+          rawStream = await navigator.mediaDevices.getUserMedia({
             video: false,
-            audio: {
-              deviceId: nextMic ? { ideal: nextMic } : undefined,
-              echoCancellation: false,
-              noiseSuppression: false,
-              autoGainControl: false,
-              channelCount: { ideal: 2 },
-              sampleRate: { ideal: 48000 }
-            }
+            audio: buildAudioConstraints(nextMic, audioMode)
           });
         } catch {
-          stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: nextMic ? { deviceId: nextMic } : true });
+          rawStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: nextMic ? { deviceId: nextMic } : true });
         }
+        applyAudioTrackContentHint(rawStream, audioMode);
         await refreshTxDevices();
 
         const idx = app.tx.feeds.filter(f => f.kind === 'mic').length + 1;
-        const aSettings = stream.getAudioTracks()[0]?.getSettings() || {};
-        registerTxFeed({
+        const aSettings = rawStream.getAudioTracks()[0]?.getSettings() || {};
+        const feed = {
           streamId: preset?.streamId || ('s_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)),
           label: preset?.label || `MIC ${idx}`,
           kind: 'mic',
-          stream,
+          rawStream,
+          stream: rawStream,
           sourceValue: aSettings.deviceId || nextMic || '',
           facing: '',
           muted: Boolean(preset?.muted),
           blackout: false,
           revoked: false,
-          audioBitrate: clampAudioBps(preset?.audioBitrate || MAX_AUDIO_BPS)
-        });
+          audioMode,
+          dualMono: Boolean(preset?.dualMono),
+          hpf: Boolean(preset?.hpf),
+          gainDb: preset?.gainDb !== undefined ? Number(preset.gainDb) : 0,
+          preamp: null,
+          meterCtx: null,
+          meterAnalyser: null,
+          audioBitrate: clampAudioBps(preset?.audioBitrate || DEFAULT_MIC_BPS)
+        };
+        setupTxMicMeter(feed);
+        await syncTxMicPreamp(feed, false);
+        registerTxFeed(feed);
+        startTxMicMeterLoop();
       } catch {
         showToast('MICROPHONE ACCESS FAILED');
+      }
+    }
+
+    /* =========================================================================
+       TRANSMITTER STUDIO PREAMP (48kHz, DUAL MONO, 80Hz HPF, GAIN, -0.5dB LIMITER, DIRECT BYPASS)
+       ========================================================================= */
+    function teardownTxPreamp(feed) {
+      if (feed.preamp) {
+        try { feed.preamp.src.disconnect(); } catch {}
+        try { feed.preamp.hpf.disconnect(); } catch {}
+        try { feed.preamp.gain.disconnect(); } catch {}
+        try { feed.preamp.limiter.disconnect(); } catch {}
+        try { feed.preamp.ctx.close(); } catch {}
+        feed.preamp = null;
+      }
+      if (feed.meterCtx) {
+        try { feed.meterCtx.close(); } catch {}
+        feed.meterCtx = null;
+        feed.meterAnalyser = null;
+      }
+    }
+
+    function setupTxMicMeter(feed) {
+      if (feed.meterCtx) { try { feed.meterCtx.close(); } catch {} }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AC({ sampleRate: 48000 });
+        const src = ctx.createMediaStreamSource(feed.stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        feed.meterCtx = ctx;
+        feed.meterAnalyser = analyser;
+      } catch {}
+    }
+
+    async function syncTxMicPreamp(feed, liveReplace = true) {
+      if (feed.kind !== 'mic' || !feed.rawStream) return;
+      const needsDsp = feed.dualMono || feed.hpf || Math.abs(feed.gainDb) > 0.05;
+      let nextStream = feed.rawStream;
+
+      if (!needsDsp) {
+        if (feed.preamp) {
+          try { feed.preamp.ctx.close(); } catch {}
+          feed.preamp = null;
+        }
+        nextStream = feed.rawStream;
+      } else {
+        if (!feed.preamp) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AC({ sampleRate: 48000 });
+          const src = ctx.createMediaStreamSource(feed.rawStream);
+          const monoMerger = ctx.createChannelMerger(2);
+          const splitter = ctx.createChannelSplitter(2);
+          const sumGain = ctx.createGain();
+          sumGain.gain.value = 0.5;
+
+          const hpf = ctx.createBiquadFilter();
+          hpf.type = 'highpass';
+          hpf.frequency.value = 80;
+          hpf.Q.value = 0.707;
+
+          const gain = ctx.createGain();
+          const limiter = ctx.createDynamicsCompressor();
+          limiter.threshold.value = -0.5;
+          limiter.knee.value = 3;
+          limiter.ratio.value = 20;
+          limiter.attack.value = 0.001;
+          limiter.release.value = 0.08;
+
+          const dest = ctx.createMediaStreamDestination();
+          dest.channelCount = 2;
+
+          feed.preamp = { ctx, src, splitter, sumGain, monoMerger, hpf, gain, limiter, dest };
+        }
+
+        const p = feed.preamp;
+        try { p.src.disconnect(); } catch {}
+        try { p.splitter.disconnect(); } catch {}
+        try { p.sumGain.disconnect(); } catch {}
+        try { p.monoMerger.disconnect(); } catch {}
+        try { p.hpf.disconnect(); } catch {}
+        try { p.gain.disconnect(); } catch {}
+        try { p.limiter.disconnect(); } catch {}
+
+        let tail = p.src;
+        if (feed.dualMono) {
+          p.src.connect(p.splitter);
+          p.splitter.connect(p.sumGain, 0);
+          p.splitter.connect(p.sumGain, 1);
+          p.sumGain.connect(p.monoMerger, 0, 0);
+          p.sumGain.connect(p.monoMerger, 0, 1);
+          tail = p.monoMerger;
+        }
+        if (feed.hpf) {
+          tail.connect(p.hpf);
+          tail = p.hpf;
+        }
+        p.gain.gain.setTargetAtTime(Math.pow(10, feed.gainDb / 20), p.ctx.currentTime, 0.01);
+        tail.connect(p.gain);
+        p.gain.connect(p.limiter);
+        p.limiter.connect(p.dest);
+
+        nextStream = p.dest.stream;
+        applyAudioTrackContentHint(nextStream, feed.audioMode);
+      }
+
+      if (feed.muted) nextStream.getAudioTracks().forEach(t => { t.enabled = false; });
+      const changed = feed.stream !== nextStream;
+      feed.stream = nextStream;
+
+      if (changed) {
+        setupTxMicMeter(feed);
+        if (liveReplace) {
+          const newTrack = feed.stream.getAudioTracks()[0];
+          if (newTrack) {
+            for (const [vid, viewer] of app.tx.viewers.entries()) {
+              const call = viewer.calls.get(feed.streamId);
+              if (call && call.peerConnection) {
+                const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'audio');
+                if (sender) {
+                  try { await sender.replaceTrack(newTrack); } catch {}
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const bypassTag = document.getElementById('tx-bypass-' + feed.streamId);
+      if (bypassTag) {
+        bypassTag.textContent = needsDsp ? 'DSP 48KHZ' : 'DIRECT BYPASS';
+        bypassTag.style.color = needsDsp ? 'var(--accent-amber)' : 'var(--accent-green)';
+      }
+    }
+
+    const txMicMeterBuf = new Float32Array(256);
+    function startTxMicMeterLoop() {
+      if (app.tx.micMeterRafId !== null) return;
+      const step = (now) => {
+        const mics = app.tx.feeds.filter(f => f.kind === 'mic' && f.meterAnalyser);
+        if (app.isReceiver || mics.length === 0) {
+          app.tx.micMeterRafId = null;
+          return;
+        }
+        if (now - app.tx.lastMicMeterTs >= 60) {
+          app.tx.lastMicMeterTs = now;
+          mics.forEach(f => {
+            f.meterAnalyser.getFloatTimeDomainData(txMicMeterBuf);
+            let peak = 0;
+            for (let i = 0; i < txMicMeterBuf.length; i++) {
+              const a = Math.abs(txMicMeterBuf[i]);
+              if (a > peak) peak = a;
+            }
+            const db = peak > 0.0001 ? 20 * Math.log10(peak) : -60;
+            const pct = f.muted ? 0 : Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
+            const fill = document.getElementById('tx-mfill-' + f.streamId);
+            const txt = document.getElementById('tx-mdb-' + f.streamId);
+            const clip = document.getElementById('tx-mclip-' + f.streamId);
+            if (fill) {
+              fill.style.width = pct.toFixed(1) + '%';
+              fill.className = 'tx-mic-meter-fill' + (db > -1 ? ' clip' : db > -8 ? ' warn' : '');
+            }
+            if (txt) txt.textContent = f.muted ? 'MUTED' : `${db <= -59 ? '-∞' : db.toFixed(1)} dB`;
+            if (clip) clip.classList.toggle('active', !f.muted && db >= -0.8);
+          });
+        }
+        app.tx.micMeterRafId = requestAnimationFrame(step);
+      };
+      app.tx.micMeterRafId = requestAnimationFrame(step);
+    }
+
+    function stopTxMicMeterLoop() {
+      if (app.tx.micMeterRafId !== null) {
+        cancelAnimationFrame(app.tx.micMeterRafId);
+        app.tx.micMeterRafId = null;
       }
     }
 
@@ -1997,6 +2281,8 @@
       const feed = app.tx.feeds[idx];
       feed._intentionalStop = true;
 
+      teardownTxPreamp(feed);
+      if (feed.rawStream) feed.rawStream.getTracks().forEach(t => t.stop());
       feed.stream.getTracks().forEach(t => t.stop());
       if (feed.el) feed.el.remove();
 
@@ -2038,8 +2324,10 @@
       const hasAudio = feed.stream.getAudioTracks().length > 0;
 
       const audioBpsOpts = AUDIO_BITRATES.map(bps =>
-        `<option value="${bps}" ${feed.audioBitrate === bps ? 'selected' : ''}>${bps / 1000}k</option>`
+        `<option value="${bps}" ${feed.audioBitrate === bps ? 'selected' : ''}>${formatBpsLabel(bps)}</option>`
       ).join('');
+
+      const needsDsp = isMic && (feed.dualMono || feed.hpf || Math.abs(feed.gainDb || 0) > 0.05);
 
       tile.innerHTML = `
         <div class="tx-tile-head">
@@ -2050,14 +2338,37 @@
             <span class="dot" style="color:var(--accent-red);"></span>
             <input class="feed-name-input" value="${feed.label}" aria-label="Feed label" />
           </div>
-          <span class="tx-telemetry" id="tx-tel-${feed.streamId}">${isMic ? 'AUDIO 48kHz' : '--x-- · --fps'}</span>
+          <span class="tx-telemetry" id="tx-tel-${feed.streamId}">${isMic ? '48kHz OPUS' : '--x-- · --fps'}</span>
           <button class="btn btn-icon-xs" title="Remove feed" onclick="removeTxFeed('${feed.streamId}')">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
         <div class="tx-tile-media ${isMic ? 'mic-media' : ''}">
           ${isMic
-            ? `<span class="font-bold" style="font-size:11px; color:var(--accent-green); letter-spacing:0.1em;">AUDIO STREAM LIVE</span>`
+            ? `<div class="tx-mic-preamp-row">
+                 <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                   <button class="btn btn-xs ${feed.audioMode === 'STUDIO' ? 'btn-active' : ''}" id="tx-amode-${feed.streamId}" onclick="toggleTxMicMode('${feed.streamId}')">${feed.audioMode === 'STUDIO' ? 'STUDIO RAW' : 'VOICE DSP'}</button>
+                   <button class="btn btn-xs ${feed.dualMono ? 'btn-active' : ''}" id="tx-mono-${feed.streamId}" onclick="toggleTxMicMono('${feed.streamId}')">${feed.dualMono ? 'DUAL MONO' : 'STEREO'}</button>
+                   <button class="btn btn-xs ${feed.hpf ? 'btn-active' : ''}" id="tx-hpf-${feed.streamId}" onclick="toggleTxMicHpf('${feed.streamId}')">80Hz HPF</button>
+                 </div>
+                 <span class="tag" id="tx-bypass-${feed.streamId}" style="color:${needsDsp ? 'var(--accent-amber)' : 'var(--accent-green)'};">${needsDsp ? 'DSP 48KHZ' : 'DIRECT BYPASS'}</span>
+               </div>
+               <div class="audio-strip-mid">
+                 <span style="font-size:10px; color:var(--ink-secondary); min-width:34px;">GAIN</span>
+                 <div class="fader-wrap">
+                   <div class="fader-track"></div>
+                   <div class="fader-center-notch" style="left:40%;"></div>
+                   <input id="tx-gain-${feed.streamId}" type="range" class="fader-input" min="-12" max="18" step="0.5" value="${feed.gainDb || 0}"
+                          oninput="onTxMicGainInput('${feed.streamId}', this.value)"
+                          ondblclick="onTxMicGainInput('${feed.streamId}', 0)" />
+                 </div>
+                 <span id="tx-gaintxt-${feed.streamId}" class="fader-readout" style="min-width:56px;" title="Click to reset to 0.0 dB" onclick="onTxMicGainInput('${feed.streamId}', 0)">${(feed.gainDb > 0 ? '+' : '') + Number(feed.gainDb || 0).toFixed(1)} dB</span>
+               </div>
+               <div class="tx-mic-meter-row">
+                 <div class="tx-mic-meter-track"><div class="tx-mic-meter-fill" id="tx-mfill-${feed.streamId}"></div></div>
+                 <span class="tx-telemetry" id="tx-mdb-${feed.streamId}" style="min-width:48px; text-align:right;">-∞ dB</span>
+                 <span class="clip-badge" id="tx-mclip-${feed.streamId}">CLIP</span>
+               </div>`
             : `<video autoplay muted playsinline disablePictureInPicture></video>
                <div class="tile-overlay preview-off-overlay hidden"><span class="tile-overlay-msg">PREVIEW OFF — ENCODING LIVE</span></div>
                <div class="tile-overlay blackout-overlay hidden"><span class="tile-overlay-msg">VIDEO PAUSED</span></div>
@@ -2074,7 +2385,7 @@
             ${!isMic ? `<button class="btn btn-xs" id="tx-blk-${feed.streamId}" onclick="toggleTxBlackout('${feed.streamId}')">PAUSE</button>` : ''}
           </div>
           ${hasAudio ? `
-            <select class="select select-xs" id="tx-abps-${feed.streamId}" title="Audio Bitrate (Max 128 kbps)" onchange="setTxFeedAudioBitrate('${feed.streamId}', this.value)">
+            <select class="select select-xs" id="tx-abps-${feed.streamId}" title="Audio Bitrate (Up to 510 kbps)" onchange="setTxFeedAudioBitrate('${feed.streamId}', this.value)">
               ${audioBpsOpts}
             </select>
           ` : ''}
@@ -2174,9 +2485,15 @@
       const isCam = feed.kind === 'camera';
       try {
         feed._intentionalStop = true;
-        const oldTracks = isCam ? feed.stream.getVideoTracks() : feed.stream.getAudioTracks();
-        oldTracks.forEach(t => { feed.stream.removeTrack(t); t.stop(); });
-        if (isCam) await sleep(120);
+        if (isCam) {
+          const oldTracks = feed.stream.getVideoTracks();
+          oldTracks.forEach(t => { feed.stream.removeTrack(t); t.stop(); });
+          await sleep(120);
+        } else {
+          teardownTxPreamp(feed);
+          if (feed.rawStream) feed.rawStream.getTracks().forEach(t => t.stop());
+          feed.stream.getTracks().forEach(t => t.stop());
+        }
 
         let newStream;
         if (isCam) {
@@ -2185,25 +2502,24 @@
           try {
             newStream = await navigator.mediaDevices.getUserMedia({
               video: false,
-              audio: { deviceId: { ideal: newSourceValue }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } }
+              audio: buildAudioConstraints(newSourceValue, feed.audioMode || 'STUDIO')
             });
           } catch {
             newStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: { deviceId: newSourceValue } });
           }
+          applyAudioTrackContentHint(newStream, feed.audioMode || 'STUDIO');
         }
 
-        const newTrack = isCam ? newStream.getVideoTracks()[0] : newStream.getAudioTracks()[0];
-        if (!newTrack) throw new Error('No track acquired');
-        if (isCam && 'contentHint' in newTrack) newTrack.contentHint = 'motion';
-        if (!isCam && feed.muted) newTrack.enabled = false;
-        if (isCam && feed.blackout) newTrack.enabled = false;
-
-        feed.stream.addTrack(newTrack);
-        feed.sourceValue = newSourceValue;
-        feed.revoked = false;
-        feed._intentionalStop = false;
-
         if (isCam) {
+          const newTrack = newStream.getVideoTracks()[0];
+          if (!newTrack) throw new Error('No track acquired');
+          if ('contentHint' in newTrack) newTrack.contentHint = 'motion';
+          if (feed.blackout) newTrack.enabled = false;
+          feed.stream.addTrack(newTrack);
+          feed.sourceValue = newSourceValue;
+          feed.revoked = false;
+          feed._intentionalStop = false;
+
           const settings = newTrack.getSettings() || {};
           feed.facing = settings.facingMode || (newSourceValue === 'facing:user' ? 'user' : 'environment');
           bindCameraTrackEnded(feed);
@@ -2211,15 +2527,23 @@
           if (ov) ov.classList.add('hidden');
           applyTxPreviewState(feed);
           await refreshTxDevices();
+        } else {
+          feed.rawStream = newStream;
+          feed.stream = newStream;
+          feed.sourceValue = newSourceValue;
+          feed._intentionalStop = false;
+          await syncTxMicPreamp(feed, false);
+          setupTxMicMeter(feed);
         }
 
+        const activeTrack = isCam ? feed.stream.getVideoTracks()[0] : feed.stream.getAudioTracks()[0];
         for (const [vid, viewer] of app.tx.viewers.entries()) {
           const call = viewer.calls.get(streamId);
           let replaced = false;
-          if (call && call.peerConnection) {
-            const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === newTrack.kind);
+          if (call && call.peerConnection && activeTrack) {
+            const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === activeTrack.kind);
             if (sender) {
-              try { await sender.replaceTrack(newTrack); replaced = true; } catch {}
+              try { await sender.replaceTrack(activeTrack); replaced = true; } catch {}
             }
           }
           if (!replaced) {
@@ -2237,37 +2561,57 @@
       }
     }
 
-    function setTxFeedAudioBitrate(streamId, bpsVal, fromRemote = false) {
+    async function toggleTxMicMode(streamId) {
       const feed = app.tx.feeds.find(f => f.streamId === streamId);
-      if (!feed) return;
-      const bps = clampAudioBps(bpsVal);
-      feed.audioBitrate = bps;
-
-      const sel = document.getElementById('tx-abps-' + streamId);
-      if (sel) sel.value = String(bps);
-
-      app.tx.viewers.forEach(v => {
-        const call = v.calls.get(streamId);
-        if (call && call.peerConnection && (call.peerConnection.iceConnectionState === 'connected' || call.peerConnection.iceConnectionState === 'completed')) {
-          applyAudioSenderBitrate(call.peerConnection, bps);
-        }
-      });
-
-      saveTxConfig();
+      if (!feed || feed.kind !== 'mic') return;
+      feed.audioMode = feed.audioMode === 'STUDIO' ? 'VOICE' : 'STUDIO';
+      const btn = document.getElementById('tx-amode-' + streamId);
+      if (btn) {
+        btn.textContent = feed.audioMode === 'STUDIO' ? 'STUDIO RAW' : 'VOICE DSP';
+        btn.classList.toggle('btn-active', feed.audioMode === 'STUDIO');
+      }
+      await switchTxDevice(streamId, feed.sourceValue || 'default');
       broadcastStreamList();
-      if (fromRemote) showToast(`${feed.label} AUDIO: ${bps / 1000} KBPS`, true, 1500);
     }
 
-    function toggleTxMute(streamId) {
+    async function toggleTxMicMono(streamId) {
       const feed = app.tx.feeds.find(f => f.streamId === streamId);
-      if (!feed) return;
-      feed.muted = !feed.muted;
-      feed.stream.getAudioTracks().forEach(t => { t.enabled = !feed.muted; });
-      const btn = document.getElementById('tx-mute-' + streamId);
+      if (!feed || feed.kind !== 'mic') return;
+      feed.dualMono = !feed.dualMono;
+      const btn = document.getElementById('tx-mono-' + streamId);
       if (btn) {
-        btn.classList.toggle('btn-red', feed.muted);
-        btn.textContent = feed.muted ? 'MUTED' : 'MIC';
+        btn.textContent = feed.dualMono ? 'DUAL MONO' : 'STEREO';
+        btn.classList.toggle('btn-active', feed.dualMono);
       }
+      await syncTxMicPreamp(feed, true);
+      saveTxConfig();
+    }
+
+    async function toggleTxMicHpf(streamId) {
+      const feed = app.tx.feeds.find(f => f.streamId === streamId);
+      if (!feed || feed.kind !== 'mic') return;
+      feed.hpf = !feed.hpf;
+      const btn = document.getElementById('tx-hpf-' + streamId);
+      if (btn) btn.classList.toggle('btn-active', feed.hpf);
+      await syncTxMicPreamp(feed, true);
+      saveTxConfig();
+    }
+
+    async function onTxMicGainInput(streamId, val) {
+      const feed = app.tx.feeds.find(f => f.streamId === streamId);
+      if (!feed || feed.kind !== 'mic') return;
+      let db = parseFloat(val);
+      if (isNaN(db)) db = 0;
+      if (Math.abs(db) < 0.6) db = 0;
+      feed.gainDb = db;
+      const inp = document.getElementById('tx-gain-' + streamId);
+      if (inp) inp.value = String(db);
+      const txt = document.getElementById('tx-gaintxt-' + streamId);
+      if (txt) {
+        txt.textContent = `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`;
+        txt.classList.toggle('boosted', db > 0);
+      }
+      await syncTxMicPreamp(feed, true);
       saveTxConfig();
     }
 
@@ -2292,7 +2636,8 @@
         kind: f.kind,
         hasVideo: f.stream.getVideoTracks().length > 0,
         hasAudio: f.stream.getAudioTracks().length > 0,
-        audioBitrate: f.audioBitrate
+        audioBitrate: f.audioBitrate,
+        audioMode: f.audioMode || 'STUDIO'
       }));
     }
 
@@ -2381,6 +2726,8 @@
             const p = sender.getParameters();
             if (!p.encodings || !p.encodings.length) p.encodings = [{}];
             p.encodings[0].maxBitrate = bps;
+            p.encodings[0].priority = 'high';
+            p.encodings[0].networkPriority = 'high';
             await sender.setParameters(p);
           }
         }
@@ -2401,7 +2748,11 @@
             kind: f.kind,
             sourceValue: f.sourceValue,
             muted: f.muted,
-            audioBitrate: f.audioBitrate
+            audioBitrate: f.audioBitrate,
+            audioMode: f.audioMode || 'STUDIO',
+            dualMono: Boolean(f.dualMono),
+            hpf: Boolean(f.hpf),
+            gainDb: Number(f.gainDb || 0)
           }))
       };
       localStorage.setItem(TX_CFG_KEY, JSON.stringify(cfg));
@@ -2445,16 +2796,16 @@
     function ensureRxAudioEngine() {
       if (app.rx.audioCtx) return app.rx.audioCtx;
       const AC = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AC();
+      const ctx = new AC({ sampleRate: 48000 });
       const masterGain = ctx.createGain();
       masterGain.gain.value = volumeToGain(app.rx.masterVolume);
 
       const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -2;
-      limiter.knee.value = 6;
-      limiter.ratio.value = 12;
-      limiter.attack.value = 0.003;
-      limiter.release.value = 0.1;
+      limiter.threshold.value = -0.3;
+      limiter.knee.value = 3;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.001;
+      limiter.release.value = 0.08;
 
       masterGain.connect(limiter);
       limiter.connect(ctx.destination);
@@ -2487,9 +2838,16 @@
       onMasterVolumeInput(100);
     }
 
+    function onWavBitDepthChange(val) {
+      app.rx.wavBitDepth = parseInt(val, 10) === 16 ? 16 : 24;
+      saveRxState();
+    }
+
     function initReceiver(roomCode) {
       loadRxSaved(roomCode);
       app.rx.masterVolume = app.rx.saved.masterVolume !== undefined ? app.rx.saved.masterVolume : 100;
+      app.rx.wavBitDepth = app.rx.saved.wavBitDepth === 16 ? 16 : 24;
+      document.getElementById('rxWavBitDepth').value = String(app.rx.wavBitDepth);
       document.getElementById('masterFader').value = app.rx.masterVolume;
       updateFaderVisual(
         document.getElementById('masterFaderFill'),
@@ -2691,8 +3049,10 @@
       });
 
       peer.on('call', (call) => {
-        call.answer();
         const meta = call.metadata || {};
+        call.answer(undefined, {
+          sdpTransform: (sdp) => transformSdpForBroadcast(sdp, 'H264', 15000000, meta.audioBitrate || DEFAULT_MIC_BPS)
+        });
         const streamId = meta.streamId || ('rx_' + Date.now());
         let attached = false;
 
@@ -2820,7 +3180,8 @@
             analyser,
             enabled,
             volume,
-            audioBitrate: clampAudioBps(meta.audioBitrate || MAX_AUDIO_BPS),
+            audioBitrate: clampAudioBps(meta.audioBitrate || (isAudioOnly ? DEFAULT_MIC_BPS : DEFAULT_VIDEO_AUDIO_BPS)),
+            audioMode: meta.audioMode || 'STUDIO',
             wavRecord,
             wavRecorder: null,
             recStart: 0
@@ -3199,7 +3560,7 @@
 
       list.innerHTML = channels.map(ch => {
         const bpsOpts = AUDIO_BITRATES.map(bps =>
-          `<option value="${bps}" ${ch.audioBitrate === bps ? 'selected' : ''}>${bps / 1000}k</option>`
+          `<option value="${bps}" ${ch.audioBitrate === bps ? 'selected' : ''}>${formatBpsLabel(bps)}</option>`
         ).join('');
         return `
           <div class="audio-strip">
@@ -3208,7 +3569,10 @@
                 <input type="checkbox" class="chk" ${ch.enabled ? 'checked' : ''} onchange="setRxAudioEnabled('${ch.streamId}', this.checked)" />
                 <span>${ch.label}</span>
               </label>
-              <span class="tag">${ch.isAudioOnly ? 'MIC' : 'VIDEO AUDIO'}</span>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <span class="tag">${formatBpsLabel(ch.audioBitrate)} · 48kHz · ${ch.audioMode || 'STUDIO'}</span>
+                <span class="tag">${ch.isAudioOnly ? 'MIC' : 'VIDEO'}</span>
+              </div>
             </div>
 
             <div class="audio-strip-mid">
@@ -3319,13 +3683,14 @@
           app.rx.saved = {
             layoutMode: parsed.layoutMode || 'grid',
             masterVolume: parsed.masterVolume !== undefined ? parsed.masterVolume : 100,
+            wavBitDepth: parsed.wavBitDepth === 16 ? 16 : 24,
             boxes: parsed.boxes || {},
             audio: parsed.audio || {}
           };
           return;
         }
       } catch {}
-      app.rx.saved = { layoutMode: 'grid', masterVolume: 100, boxes: {}, audio: {} };
+      app.rx.saved = { layoutMode: 'grid', masterVolume: 100, wavBitDepth: 24, boxes: {}, audio: {} };
     }
 
     function saveRxState() {
@@ -3339,6 +3704,7 @@
       app.rx.saved = {
         layoutMode: app.rx.layoutMode,
         masterVolume: app.rx.masterVolume,
+        wavBitDepth: app.rx.wavBitDepth,
         boxes,
         audio
       };
@@ -3346,7 +3712,7 @@
     }
 
     /* =========================================================================
-       TRUE 16-BIT PCM .WAV RECORDER (AudioWorkletNode + ScriptProcessor Fallback)
+       TRUE 24-BIT / 16-BIT 48KHZ STEREO PCM .WAV RECORDER
        ========================================================================= */
     const WAV_WORKLET_CODE = `
       class PcmCaptureProcessor extends AudioWorkletProcessor {
@@ -3356,16 +3722,12 @@
             const ch0 = input[0];
             const ch1 = input.length > 1 ? input[1] : ch0;
             const len = ch0.length;
-            const pcm = new Int16Array(len * 2);
+            const out = new Float32Array(len * 2);
             for (let i = 0; i < len; i++) {
-              let s0 = ch0[i];
-              let s1 = ch1[i];
-              s0 = s0 < -1 ? -1 : (s0 > 1 ? 1 : s0);
-              s1 = s1 < -1 ? -1 : (s1 > 1 ? 1 : s1);
-              pcm[i * 2] = s0 < 0 ? s0 * 0x8000 : s0 * 0x7FFF;
-              pcm[i * 2 + 1] = s1 < 0 ? s1 * 0x8000 : s1 * 0x7FFF;
+              out[i * 2] = ch0[i];
+              out[i * 2 + 1] = ch1[i];
             }
-            this.port.postMessage(pcm, [pcm.buffer]);
+            this.port.postMessage(out, [out.buffer]);
           }
           return true;
         }
@@ -3374,8 +3736,9 @@
     `;
 
     class WavStreamRecorder {
-      constructor(stream, onFinished) {
+      constructor(stream, bitDepth, onFinished) {
         this.stream = stream;
+        this.bitDepth = bitDepth === 16 ? 16 : 24;
         this.onFinished = onFinished;
         this.chunks = [];
         this.totalSamples = 0;
@@ -3386,6 +3749,29 @@
         this.node = null;
         this.silentGain = null;
         this.active = false;
+      }
+
+      encodeFloatChunk(floatInterleaved) {
+        const len = floatInterleaved.length;
+        if (this.bitDepth === 16) {
+          const pcm = new Int16Array(len);
+          for (let i = 0; i < len; i++) {
+            const s = Math.max(-1, Math.min(1, floatInterleaved[i]));
+            pcm[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+          }
+          return new Uint8Array(pcm.buffer);
+        }
+        const bytes = new Uint8Array(len * 3);
+        for (let i = 0; i < len; i++) {
+          const s = Math.max(-1, Math.min(1, floatInterleaved[i]));
+          let v = s < 0 ? Math.round(s * 0x800000) : Math.round(s * 0x7FFFFF);
+          if (v < 0) v += 0x1000000;
+          const o = i * 3;
+          bytes[o] = v & 0xFF;
+          bytes[o + 1] = (v >> 8) & 0xFF;
+          bytes[o + 2] = (v >> 16) & 0xFF;
+        }
+        return bytes;
       }
 
       async start() {
@@ -3406,9 +3792,9 @@
             this.node = new AudioWorkletNode(this.ctx, 'pcm-capture-processor', { numberOfInputs: 1, numberOfOutputs: 1 });
             this.node.port.onmessage = (e) => {
               if (!this.active) return;
-              const pcm = e.data;
-              this.chunks.push(pcm);
-              this.totalSamples += pcm.length;
+              const encoded = this.encodeFloatChunk(e.data);
+              this.chunks.push(encoded);
+              this.totalSamples += e.data.length;
             };
             this.source.connect(this.node);
             this.node.connect(this.silentGain);
@@ -3422,15 +3808,13 @@
           if (!this.active) return;
           const ch0 = ev.inputBuffer.getChannelData(0);
           const ch1 = ev.inputBuffer.numberOfChannels > 1 ? ev.inputBuffer.getChannelData(1) : ch0;
-          const pcm = new Int16Array(ch0.length * 2);
+          const interleaved = new Float32Array(ch0.length * 2);
           for (let i = 0; i < ch0.length; i++) {
-            let s0 = Math.max(-1, Math.min(1, ch0[i]));
-            let s1 = Math.max(-1, Math.min(1, ch1[i]));
-            pcm[i * 2] = s0 < 0 ? s0 * 0x8000 : s0 * 0x7FFF;
-            pcm[i * 2 + 1] = s1 < 0 ? s1 * 0x8000 : s1 * 0x7FFF;
+            interleaved[i * 2] = ch0[i];
+            interleaved[i * 2 + 1] = ch1[i];
           }
-          this.chunks.push(pcm);
-          this.totalSamples += pcm.length;
+          this.chunks.push(this.encodeFloatChunk(interleaved));
+          this.totalSamples += interleaved.length;
         };
         this.source.connect(this.node);
         this.node.connect(this.silentGain);
@@ -3445,7 +3829,8 @@
         try { this.silentGain.disconnect(); } catch {}
         try { this.ctx.close(); } catch {}
 
-        const dataByteLength = this.totalSamples * 2;
+        const bytesPerSample = this.bitDepth / 8;
+        const dataByteLength = this.totalSamples * bytesPerSample;
         const header = new ArrayBuffer(44);
         const dv = new DataView(header);
         const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
@@ -3458,15 +3843,15 @@
         dv.setUint16(20, 1, true);
         dv.setUint16(22, this.numChannels, true);
         dv.setUint32(24, this.sampleRate, true);
-        dv.setUint32(28, this.sampleRate * this.numChannels * 2, true);
-        dv.setUint16(32, this.numChannels * 2, true);
-        dv.setUint16(34, 16, true);
+        dv.setUint32(28, this.sampleRate * this.numChannels * bytesPerSample, true);
+        dv.setUint16(32, this.numChannels * bytesPerSample, true);
+        dv.setUint16(34, this.bitDepth, true);
         writeStr(36, 'data');
         dv.setUint32(40, dataByteLength, true);
 
         const wavBlob = new Blob([header, ...this.chunks], { type: 'audio/wav' });
         this.chunks = [];
-        if (this.onFinished) this.onFinished(wavBlob, this.sampleRate);
+        if (this.onFinished) this.onFinished(wavBlob, this.sampleRate, this.bitDepth);
       }
     }
 
@@ -3551,7 +3936,7 @@
 
     function startWavChannelRecorder(ch) {
       ch.recStart = Date.now();
-      const wavRec = new WavStreamRecorder(ch.stream, (wavBlob, sampleRate) => {
+      const wavRec = new WavStreamRecorder(ch.stream, app.rx.wavBitDepth, (wavBlob, sampleRate, bitDepth) => {
         const dur = fmtDuration(Date.now() - ch.recStart);
         const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
         const filename = `${safeName(ch.label)}_${stamp}.wav`;
@@ -3562,7 +3947,7 @@
           ext: 'WAV',
           duration: dur,
           size: wavBlob.size,
-          detail: `PCM 16-BIT · ${(sampleRate / 1000).toFixed(1)}kHz`,
+          detail: `PCM ${bitDepth}-BIT · ${(sampleRate / 1000).toFixed(1)}kHz`,
           blob: wavBlob,
           url: URL.createObjectURL(wavBlob)
         });
