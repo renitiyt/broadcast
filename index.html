@@ -26,11 +26,11 @@
 
     :root {
       --bg-canvas: #0B0B0E;
-      --bg-panel: #141419;
+      --bg-panel: #14141A;
       --bg-elevated: #1C1C24;
       --bg-hover: #252530;
-      --border: #23232B;
-      --border-strong: #363645;
+      --border: #252530;
+      --border-strong: #383848;
       --ink-primary: #F3F4F6;
       --ink-secondary: #8C92A4;
       --ink-muted: #585E70;
@@ -38,10 +38,10 @@
       --accent-red-hover: #B80500;
       --accent-green: #00D26A;
       --accent-amber: #F5A623;
-      --font-bold: 'WRCCleanBold', 'Bahnschrift', 'DIN Alternate', sans-serif;
-      --font-roman: 'WRCCleanRoman', 'Inter', system-ui, sans-serif;
+      --font-bold: 'WRCCleanBold', 'Bahnschrift', 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
+      --font-roman: 'WRCCleanRoman', 'Inter', system-ui, -apple-system, sans-serif;
       --radius: 2px;
-      --bar-h: 40px;
+      --bar-h: 42px;
     }
 
     * {
@@ -68,10 +68,10 @@
 
     .hidden { display: none !important; }
     .font-bold { font-family: var(--font-bold); letter-spacing: 0.05em; }
-    .tabular { font-family: var(--font-bold); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+    .tabular { font-family: var(--font-bold); font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
 
     /* =========================================================================
-       CONTROLS & BUTTONS (SHARP 2px, ZERO BLUR / SHADOW)
+       CONTROLS & BUTTONS (SHARP 2px, ZERO DECORATIVE FLUFF)
        ========================================================================= */
     .btn {
       display: inline-flex;
@@ -131,6 +131,28 @@
     .select option { background: var(--bg-panel); color: var(--ink-primary); }
     .select-xs { height: 22px; padding: 0 5px; font-size: 10px; }
 
+    .code-input {
+      height: 26px;
+      width: 92px;
+      padding: 0 8px;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      font-family: var(--font-bold);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: center;
+      outline: none;
+      user-select: text;
+    }
+    .code-input::placeholder {
+      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+    }
+    .code-input:focus { border-color: var(--accent-red); }
+
     /* Checkbox */
     .chk-label {
       display: inline-flex;
@@ -171,13 +193,13 @@
     }
     .chk:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    /* Status Pills */
+    /* Status & Code Pills */
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 22px;
-      padding: 0 7px;
+      height: 24px;
+      padding: 0 8px;
       border-radius: var(--radius);
       font-family: var(--font-bold);
       font-size: 10px;
@@ -198,6 +220,20 @@
       border-color: rgba(0, 210, 106, 0.35);
       background: rgba(0, 210, 106, 0.08);
     }
+    .pill-code {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      padding: 0 9px;
+    }
+    .pill-code-btn {
+      cursor: pointer;
+    }
+    .pill-code-btn:hover {
+      border-color: var(--accent-red);
+    }
     .dot {
       width: 6px;
       height: 6px;
@@ -207,7 +243,7 @@
     }
 
     /* =========================================================================
-       TOP CONTROL BAR (40px, ZERO BRANDING)
+       TOP CONTROL BAR (42px, ZERO BRANDING)
        ========================================================================= */
     .topbar {
       height: var(--bar-h);
@@ -237,7 +273,7 @@
       white-space: nowrap;
     }
     .stat-text strong { color: var(--ink-primary); }
-    .divider { width: 1px; height: 16px; background: var(--border); margin: 0 2px; }
+    .divider { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
 
     /* =========================================================================
        TRANSMITTER WORKSPACE
@@ -361,6 +397,7 @@
       width: 100%;
       max-width: 130px;
       outline: none;
+      user-select: text;
     }
     .feed-name-input:hover { border-color: var(--border); }
     .feed-name-input:focus {
@@ -485,7 +522,7 @@
 
     .rx-win-head {
       height: 24px;
-      background: #141419;
+      background: #14141A;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -563,7 +600,7 @@
     }
 
     /* =========================================================================
-       SLIDE-OVER DRAWERS (AUDIO MIXER & DOWNLOADS)
+       SLIDE-OVER DRAWERS & SWITCH CODE MODAL
        ========================================================================= */
     .drawer-backdrop {
       position: fixed;
@@ -606,6 +643,28 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 2200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 300px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     /* =========================================================================
@@ -714,7 +773,7 @@
     }
 
     .fader-readout {
-      min-width: 82px;
+      min-width: 84px;
       text-align: right;
       font-family: var(--font-bold);
       font-size: 10px;
@@ -778,6 +837,7 @@
        ========================================================================= */
     body.ui-hidden .topbar,
     body.ui-hidden .drawer-backdrop,
+    body.ui-hidden .modal-backdrop,
     body.ui-hidden .audio-unlock-bar { display: none !important; }
     body.ui-hidden .rx-canvas { height: 100vh !important; }
     body.ui-hidden .rx-win { border: none !important; border-radius: 0 !important; }
@@ -797,16 +857,9 @@
       padding: 10px;
     }
     body.ui-hidden .show-ui-zone { display: flex; }
-    .show-ui-pill {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .show-ui-zone:hover .show-ui-pill {
-      opacity: 1;
-      pointer-events: auto;
-    }
+    .show-ui-pill { opacity: 0; pointer-events: none; }
+    .show-ui-zone:hover .show-ui-pill { opacity: 1; pointer-events: auto; }
 
-    /* Hidden DOM audio sink host (required for Chrome WebRTC remote audio decode) */
     #rxAudioSinkHost {
       position: fixed;
       width: 0;
@@ -853,45 +906,51 @@
   <div id="txApp" class="hidden">
     <header class="topbar">
       <div class="bar-group">
-        <span id="txSignalPill" class="pill"><span class="dot"></span> SIGNALLING</span>
+        <span id="txSignalPill" class="pill"><span class="dot"></span> CONNECTING</span>
+        <span id="txRoomCodePill" class="pill pill-code tabular">-----</span>
+        <button class="btn btn-icon" title="Generate New Code" onclick="resetRoomCode()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+        <button id="btnCopyCode" class="btn" onclick="copyRoomCode()" disabled>
+          <span id="copyCodeText">COPY CODE</span>
+        </button>
+        <button id="btnCopyUrl" class="btn btn-red" onclick="copyShareUrl()" disabled>
+          <span id="copyUrlText">COPY URL</span>
+        </button>
+        <div class="divider"></div>
         <span id="txStatusPill" class="pill"><span class="dot"></span> STANDBY</span>
         <span class="stat-text"><strong id="txFeedCount">0</strong> FEEDS</span>
-        <div class="divider"></div>
         <span class="stat-text"><strong id="txViewerCount">0</strong> VIEWERS</span>
       </div>
 
       <div class="bar-group">
         <button class="btn" onclick="addCameraFeed({ sourceValue: 'facing:user', label: 'FRONT CAM' })">FRONT CAM</button>
         <button class="btn" onclick="addCameraFeed({ sourceValue: 'facing:environment', label: 'BACK CAM' })">BACK CAM</button>
-        <button class="btn" onclick="addScreenFeed()">ADD SCREEN</button>
-        <button class="btn" onclick="addMicFeed()">ADD MIC</button>
+        <button class="btn" onclick="addScreenFeed()">SCREEN</button>
+        <button class="btn" onclick="addMicFeed()">MIC</button>
       </div>
 
       <div class="bar-group">
-        <select id="txCodec" class="select" title="Video Codec Preference" onchange="onTxEncodingChange()">
-          <option value="H264" selected>AUTO HW (H.264)</option>
+        <select id="txCodec" class="select" title="Video Codec" onchange="onTxEncodingChange()">
+          <option value="H264" selected>H.264 HW</option>
           <option value="VP9">VP9</option>
           <option value="VP8">VP8</option>
         </select>
-        <select id="txQuality" class="select" title="Video Bitrate Profile" onchange="onTxEncodingChange()">
-          <option value="6000000">6.0M LIGHT</option>
+        <select id="txQuality" class="select" title="Bitrate Profile" onchange="onTxEncodingChange()">
+          <option value="6000000">6.0M LITE</option>
           <option value="10000000" selected>10.0M STD</option>
           <option value="14000000">14.0M HIGH</option>
-          <option value="20000000">20.0M MASTER</option>
         </select>
-        <select id="txDegradation" class="select" title="Degradation Preference" onchange="onTxEncodingChange()">
+        <select id="txDegradation" class="select" title="Priority" onchange="onTxEncodingChange()">
           <option value="maintain-resolution" selected>SHARP 1080P</option>
+          <option value="maintain-framerate">SMOOTH 60FPS</option>
           <option value="balanced">BALANCED</option>
-          <option value="maintain-framerate">LOCK 60FPS</option>
         </select>
-        <button id="btnTxPreview" class="btn" title="Toggle Local Preview Mode" onclick="cycleTxPreviewMode()">PREVIEW: ECO</button>
+        <button id="btnTxPreview" class="btn" title="Local Preview Mode" onclick="cycleTxPreviewMode()">PREVIEW: ECO</button>
         <div class="divider"></div>
-        <button id="btnCopyUrl" class="btn btn-red" onclick="copyShareUrl()" disabled>
-          <span id="copyUrlText">COPY URL</span>
-        </button>
-        <button class="btn btn-icon" title="Generate New URL" onclick="resetRoomId()">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        </button>
+        <input id="txJoinCodeInput" class="code-input" type="text" maxlength="16" placeholder="CODE" aria-label="Room Code"
+               onkeydown="if(event.key==='Enter') joinByCodeFromTx()" />
+        <button class="btn btn-red" onclick="joinByCodeFromTx()">JOIN</button>
       </div>
     </header>
 
@@ -915,11 +974,11 @@
           </button>
           <button class="tx-action-card" onclick="addScreenFeed()">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="1"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            ADD SCREEN
+            SCREEN
           </button>
           <button class="tx-action-card" onclick="addMicFeed()">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-            ADD MIC
+            MIC
           </button>
         </div>
         <button id="btnRestoreTx" class="btn hidden" onclick="restoreSavedTxFeeds()">RESTORE SAVED FEEDS</button>
@@ -930,12 +989,14 @@
   </div>
 
   <!-- =========================================================================
-       RECEIVER VIEW (?room=<id> PRESENT)
+       RECEIVER VIEW (?room=<code> PRESENT OR JOINED BY CODE)
        ========================================================================= -->
   <div id="rxApp" class="hidden">
     <header class="topbar">
       <div class="bar-group">
-        <span id="rxStatusPill" class="pill"><span class="dot"></span> SIGNALLING</span>
+        <span id="rxStatusPill" class="pill"><span class="dot"></span> CONNECTING</span>
+        <button id="rxRoomCodePill" class="pill pill-code pill-code-btn tabular" title="Click to switch room code" onclick="openSwitchCodeModal()">-----</button>
+        <button class="btn btn-xs" onclick="openSwitchCodeModal()">SWITCH CODE</button>
         <span id="rxLatencyText" class="stat-text">-- ms</span>
         <button class="btn btn-xs" onclick="manualReconnectRx()">RETRY</button>
       </div>
@@ -961,6 +1022,7 @@
           DOWNLOADS (<span id="recCount">0</span>)
         </button>
         <button class="btn" onclick="toggleHideUI()" title="Hide UI (H)">HIDE UI</button>
+        <button class="btn" onclick="exitReceiverMode()">EXIT</button>
       </div>
     </header>
 
@@ -971,17 +1033,37 @@
       </div>
 
       <div id="rxEmpty" class="rx-empty">
-        <span id="rxEmptyText" class="font-bold" style="font-size:11px; letter-spacing:0.1em;">SIGNALLING...</span>
-        <button class="btn btn-xs" onclick="manualReconnectRx()">RETRY</button>
+        <span id="rxEmptyText" class="font-bold" style="font-size:11px; letter-spacing:0.1em;">CONNECTING...</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-xs" onclick="manualReconnectRx()">RETRY</button>
+          <button class="btn btn-xs" onclick="openSwitchCodeModal()">SWITCH CODE</button>
+        </div>
       </div>
     </main>
 
-    <!-- Hidden DOM <audio> sinks (muted) to keep Chrome WebRTC audio tracks decoding -->
+    <!-- Hidden DOM <audio> sinks (muted) to keep Chrome WebRTC remote audio tracks decoding -->
     <div id="rxAudioSinkHost"></div>
 
     <!-- Top-right hover zone to restore UI in Hide UI mode -->
     <div class="show-ui-zone">
       <button class="btn show-ui-pill" onclick="toggleHideUI(false)">SHOW UI (H)</button>
+    </div>
+
+    <!-- Switch Code Modal -->
+    <div id="switchCodeBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeSwitchCodeModal()">
+      <div class="modal-box">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <span class="font-bold" style="font-size:11px; letter-spacing:0.08em;">SWITCH ROOM CODE</span>
+          <button class="btn btn-icon-xs" onclick="closeSwitchCodeModal()">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input id="rxSwitchCodeInput" class="code-input" style="flex:1; width:auto;" type="text" maxlength="16" placeholder="ENTER CODE"
+                 onkeydown="if(event.key==='Enter') submitSwitchCode()" />
+          <button class="btn btn-red" onclick="submitSwitchCode()">JOIN</button>
+        </div>
+      </div>
     </div>
 
     <!-- Dedicated AUDIO MIXER Drawer (Center-Normal Faders + Master Limiter) -->
@@ -997,7 +1079,7 @@
           </button>
         </div>
 
-        <!-- Master Volume Center-Normal Fader -->
+        <!-- Master Output Center-Normal Fader -->
         <div class="audio-strip master-strip">
           <div class="audio-strip-top">
             <span class="font-bold" style="font-size:10px; letter-spacing:0.08em;">MASTER OUTPUT</span>
@@ -1044,10 +1126,10 @@
     /* =========================================================================
        CONFIGURATION & ICE SERVERS (STUN + PUBLIC TURN)
        ========================================================================= */
-    const PEER_PREFIX = 'bc-live-v5-';
-    const TX_ROOM_KEY = 'bc_tx_room_v5';
-    const TX_CFG_KEY = 'bc_tx_cfg_v5';
-    const RX_CFG_PREFIX = 'bc_rx_cfg_v5_';
+    const PEER_PREFIX = 'bc-pin-';
+    const TX_ROOM_KEY = 'bc_tx_pin_v6';
+    const TX_CFG_KEY = 'bc_tx_cfg_v6';
+    const RX_CFG_PREFIX = 'bc_rx_cfg_v6_';
     const MAX_AUDIO_BPS = 128000;
     const AUDIO_BITRATES = [32000, 64000, 96000, 128000];
 
@@ -1076,27 +1158,30 @@
 
     const app = {
       isReceiver: false,
+      txInitialized: false,
+      rxListenersBound: false,
       zTop: 20,
 
       tx: {
-        roomId: '',
+        roomCode: '',
         peer: null,
         signalReady: false,
         codec: 'H264',
         videoBitrate: 10000000,
         degradation: 'maintain-resolution',
         previewMode: 'ECO', // 'ON' | 'ECO' | 'OFF'
-        feeds: [], // { streamId, label, kind, stream, sourceValue, facing, muted, blackout, revoked, audioBitrate, el, videoEl, fps, frameCount, lastFpsTs }
-        viewers: new Map(), // viewerId -> { conn, calls: Map<streamId, MediaConnection> }
-        devices: { video: [], audio: [] }
+        feeds: [],
+        viewers: new Map(),
+        devices: { video: [], audio: [] },
+        telemetryTimer: null
       },
 
       rx: {
-        roomId: '',
+        roomCode: '',
         peer: null,
         conn: null,
         connected: false,
-        stage: 'SIGNALLING',
+        stage: 'CONNECTING',
         latencyMs: null,
         dialTimeout: null,
         retryTimer: null,
@@ -1111,8 +1196,8 @@
         masterGain: null,
         masterLimiter: null,
         masterVolume: 100, // 0..200, center=100
-        videoFeeds: new Map(), // streamId -> { streamId, label, kind, stream, call, el, videoEl, box, fps, frameCount, lastFpsTs, codecName, recorder, chunks, recStart }
-        audioChannels: new Map(), // streamId -> { streamId, label, kind, isAudioOnly, stream, sinkAudioEl, sourceNode, gainNode, analyser, enabled, volume, audioBitrate, wavRecord, wavRecorder, recStart }
+        videoFeeds: new Map(),
+        audioChannels: new Map(),
         saved: { layoutMode: 'grid', masterVolume: 100, boxes: {}, audio: {} },
         isRecordingAll: false,
         recAllStart: 0,
@@ -1122,30 +1207,108 @@
     };
 
     /* =========================================================================
-       BOOT & URL-ONLY ROUTING
+       BOOT & URL / CODE ROUTING
        ========================================================================= */
     window.addEventListener('DOMContentLoaded', () => {
       const roomParam = getRoomFromUrl();
       if (roomParam) {
-        app.isReceiver = true;
-        app.rx.roomId = roomParam;
-        document.getElementById('rxApp').classList.remove('hidden');
-        initReceiver(roomParam);
+        enterReceiverMode(roomParam, false);
       } else {
-        app.isReceiver = false;
-        document.getElementById('txApp').classList.remove('hidden');
-        initTransmitter();
+        enterTransmitterMode(false);
       }
+
+      window.addEventListener('popstate', () => {
+        const r = getRoomFromUrl();
+        if (r) enterReceiverMode(r, false);
+        else enterTransmitterMode(false);
+      });
     });
 
     function getRoomFromUrl() {
       const sp = new URLSearchParams(window.location.search);
       const q = sp.get('room');
-      if (q && q.trim()) return q.trim();
+      if (q && q.trim()) return normalizeRoomCode(q);
       const hash = window.location.hash || '';
       const m = hash.match(/room=([^&]+)/i);
-      if (m && m[1]) return decodeURIComponent(m[1]).trim();
+      if (m && m[1]) return normalizeRoomCode(decodeURIComponent(m[1]));
       return null;
+    }
+
+    function normalizeRoomCode(raw) {
+      return (raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase();
+    }
+
+    function updateUrlRoom(code) {
+      try {
+        const url = new URL(window.location.href);
+        if (code) url.searchParams.set('room', code);
+        else url.searchParams.delete('room');
+        window.history.pushState({}, '', url.toString());
+      } catch {}
+    }
+
+    function enterTransmitterMode(pushUrl = true) {
+      teardownReceiver();
+      app.isReceiver = false;
+      document.body.classList.remove('ui-hidden');
+      document.getElementById('rxApp').classList.add('hidden');
+      document.getElementById('txApp').classList.remove('hidden');
+      if (pushUrl) updateUrlRoom(null);
+      initTransmitter();
+    }
+
+    function enterReceiverMode(code, pushUrl = true) {
+      const clean = normalizeRoomCode(code);
+      if (!clean) {
+        showToast('ENTER A VALID ROOM CODE');
+        return;
+      }
+      teardownTransmitter();
+      teardownReceiver();
+      app.isReceiver = true;
+      app.rx.roomCode = clean;
+      document.getElementById('txApp').classList.add('hidden');
+      document.getElementById('rxApp').classList.remove('hidden');
+      document.getElementById('rxRoomCodePill').textContent = clean;
+      if (pushUrl) updateUrlRoom(clean);
+      initReceiver(clean);
+    }
+
+    function joinByCodeFromTx() {
+      const input = document.getElementById('txJoinCodeInput');
+      const code = normalizeRoomCode(input.value);
+      if (!code) {
+        showToast('ENTER A ROOM CODE');
+        input.focus();
+        return;
+      }
+      input.value = '';
+      enterReceiverMode(code, true);
+    }
+
+    function openSwitchCodeModal() {
+      const input = document.getElementById('rxSwitchCodeInput');
+      input.value = '';
+      document.getElementById('switchCodeBackdrop').classList.remove('hidden');
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function closeSwitchCodeModal() {
+      document.getElementById('switchCodeBackdrop').classList.add('hidden');
+    }
+
+    function submitSwitchCode() {
+      const code = normalizeRoomCode(document.getElementById('rxSwitchCodeInput').value);
+      if (!code) {
+        showToast('ENTER A ROOM CODE');
+        return;
+      }
+      closeSwitchCodeModal();
+      enterReceiverMode(code, true);
+    }
+
+    function exitReceiverMode() {
+      enterTransmitterMode(true);
     }
 
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -1179,7 +1342,7 @@
     }
 
     /* =========================================================================
-       CENTER-NORMAL VOLUME MATH (0..200, CENTER=100 -> 1.0 GAIN / 0.0 dB)
+       CENTER-NORMAL VOLUME MATH (0..200, CENTER=100 -> 1.0 GAIN / 0.0 dB, 200 -> 2.0 / +6.0 dB)
        ========================================================================= */
     function snapCenterVolume(rawVal) {
       const v = Math.max(0, Math.min(200, parseInt(rawVal, 10) || 0));
@@ -1191,7 +1354,7 @@
       if (val <= 0) return 0;
       if (val === 100) return 1.0;
       if (val < 100) return Math.pow(val / 100, 1.6);
-      return 1.0 + Math.pow((val - 100) / 100, 1.2) * 2.0; // up to 3.0 (+9.5 dB)
+      return 1.0 + ((val - 100) / 100); // 100..200 -> 1.0..2.0 (0.0 dB to +6.0 dB)
     }
 
     function formatVolumeReadout(val) {
@@ -1241,7 +1404,6 @@
         const lines = sec.split('\r\n');
 
         if (lines[0].startsWith('m=video ')) {
-          // 1. Reorder video payload types based on codecPref (H264 -> VP9 -> VP8)
           const mParts = lines[0].split(' ');
           const header = mParts.slice(0, 3);
           const pts = mParts.slice(3);
@@ -1265,7 +1427,6 @@
             const ia = order.indexOf(ca) === -1 ? 99 : order.indexOf(ca);
             const ib = order.indexOf(cb) === -1 ? 99 : order.indexOf(cb);
             if (ia !== ib) return ia - ib;
-            // Prefer High/Constrained Baseline H.264 profiles
             if (ca === 'H264') {
               const fa = (ptFmtp.get(a) || '').toLowerCase();
               const fb = (ptFmtp.get(b) || '').toLowerCase();
@@ -1278,21 +1439,18 @@
 
           lines[0] = [...header, ...scoredPts].join(' ');
 
-          // 2. Inject b=AS:<kbps> right after c=IN line
           const filtered = lines.filter(l => !l.startsWith('b=AS:') && !l.startsWith('b=TIAS:'));
           const cIdx = filtered.findIndex(l => l.startsWith('c=IN '));
           const insertAt = cIdx !== -1 ? cIdx + 1 : 1;
           filtered.splice(insertAt, 0, `b=AS:${videoKbps}`);
 
-          // 3. Inject x-google-start/min/max-bitrate into preferred video codec fmtp
           const primaryPt = scoredPts[0];
           if (primaryPt) {
             const fmtpPrefix = `a=fmtp:${primaryPt} `;
             const fIdx = filtered.findIndex(l => l.startsWith(fmtpPrefix));
             const bParams = `x-google-min-bitrate=${minKbps};x-google-start-bitrate=${startKbps};x-google-max-bitrate=${videoKbps}`;
             if (fIdx !== -1) {
-              const cleaned = filtered[fIdx]
-                .replace(/;?\s*x-google-(min|start|max)-bitrate=\d+/gi, '');
+              const cleaned = filtered[fIdx].replace(/;?\s*x-google-(min|start|max)-bitrate=\d+/gi, '');
               filtered[fIdx] = `${cleaned};${bParams}`;
             } else {
               const rIdx = filtered.findIndex(l => l.startsWith(`a=rtpmap:${primaryPt} `));
@@ -1366,16 +1524,12 @@
        ========================================================================= */
     async function acquireCameraStream(sourceValue, includeAudio = true) {
       const target = {};
-      if (sourceValue === 'facing:user') {
-        target.facingMode = { ideal: 'user' };
-      } else if (sourceValue === 'facing:environment') {
-        target.facingMode = { ideal: 'environment' };
-      } else if (sourceValue) {
-        target.deviceId = { ideal: sourceValue };
-      }
+      if (sourceValue === 'facing:user') target.facingMode = { ideal: 'user' };
+      else if (sourceValue === 'facing:environment') target.facingMode = { ideal: 'environment' };
+      else if (sourceValue) target.deviceId = { ideal: sourceValue };
 
       const tiers = [
-        { ...target, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, min: 30 } },
+        { ...target, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } },
         { ...target, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
         { ...target, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
         sourceValue === 'facing:user'
@@ -1405,9 +1559,7 @@
           }
         } catch (err) {
           lastErr = err;
-          if (err.name === 'NotAllowedError' || err.name === 'NotReadableError' || err.name === 'AbortError') {
-            throw err;
-          }
+          if (err.name === 'NotAllowedError' || err.name === 'NotReadableError' || err.name === 'AbortError') throw err;
         }
       }
       throw lastErr || new Error('Camera acquisition failed');
@@ -1417,7 +1569,6 @@
       document.getElementById('txHardwareNotice').classList.remove('hidden');
     }
 
-    /* Lightweight Frame Counter (Zero DOM mutations per frame) */
     function attachFrameCounter(videoEl, obj) {
       obj.frameCount = 0;
       obj.fps = 0;
@@ -1433,22 +1584,40 @@
     }
 
     /* =========================================================================
-       TRANSMITTER: INSTANT LIVE, ZERO RAF OVERHEAD, PREVIEW ON/ECO/OFF
+       TRANSMITTER: 5-DIGIT CODE, INSTANT LIVE, ZERO IDLE RAF
        ========================================================================= */
-    function generateRoomId() {
-      const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-      let id = 'bc-';
-      for (let i = 0; i < 8; i++) id += chars[Math.floor(Math.random() * chars.length)];
-      return id;
+    function generateRoomCode() {
+      return String(Math.floor(10000 + Math.random() * 90000));
+    }
+
+    function teardownTransmitter() {
+      if (app.tx.telemetryTimer) { clearInterval(app.tx.telemetryTimer); app.tx.telemetryTimer = null; }
+      app.tx.feeds.forEach(f => {
+        f._intentionalStop = true;
+        f.stream.getTracks().forEach(t => t.stop());
+        if (f.el) f.el.remove();
+      });
+      app.tx.feeds = [];
+      app.tx.viewers.forEach(v => {
+        v.calls.forEach(c => { try { c.close(); } catch {} });
+        try { v.conn.close(); } catch {}
+      });
+      app.tx.viewers.clear();
+      if (app.tx.peer) {
+        try { app.tx.peer.destroy(); } catch {}
+        app.tx.peer = null;
+      }
+      setTxSignalReady(false);
     }
 
     async function initTransmitter() {
-      let roomId = localStorage.getItem(TX_ROOM_KEY);
-      if (!roomId) {
-        roomId = generateRoomId();
-        localStorage.setItem(TX_ROOM_KEY, roomId);
+      let roomCode = localStorage.getItem(TX_ROOM_KEY);
+      if (!roomCode || !/^\d{5}$/.test(roomCode)) {
+        roomCode = generateRoomCode();
+        localStorage.setItem(TX_ROOM_KEY, roomCode);
       }
-      app.tx.roomId = roomId;
+      app.tx.roomCode = roomCode;
+      document.getElementById('txRoomCodePill').textContent = roomCode;
 
       const savedCfg = loadTxConfig();
       if (savedCfg) {
@@ -1458,22 +1627,29 @@
         if (savedCfg.previewMode) { app.tx.previewMode = savedCfg.previewMode; document.getElementById('btnTxPreview').textContent = 'PREVIEW: ' + savedCfg.previewMode; }
       }
 
-      const destroyPeerCleanly = () => {
-        if (app.tx.peer) {
-          app.tx.viewers.forEach(v => {
-            v.calls.forEach(c => { try { c.close(); } catch {} });
-            try { v.conn.close(); } catch {}
-          });
-          app.tx.viewers.clear();
-          try { app.tx.peer.destroy(); } catch {}
-          app.tx.peer = null;
-        }
-      };
-      window.addEventListener('pagehide', destroyPeerCleanly);
-      window.addEventListener('beforeunload', destroyPeerCleanly);
+      if (!app.txInitialized) {
+        app.txInitialized = true;
+        const destroyPeerCleanly = () => {
+          if (app.tx.peer) {
+            app.tx.viewers.forEach(v => {
+              v.calls.forEach(c => { try { c.close(); } catch {} });
+              try { v.conn.close(); } catch {}
+            });
+            app.tx.viewers.clear();
+            try { app.tx.peer.destroy(); } catch {}
+            app.tx.peer = null;
+          }
+        };
+        window.addEventListener('pagehide', destroyPeerCleanly);
+        window.addEventListener('beforeunload', destroyPeerCleanly);
 
-      // 1-second lightweight telemetry update (Zero 60Hz DOM mutations)
-      setInterval(() => {
+        if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+          navigator.mediaDevices.addEventListener('devicechange', refreshTxDevices);
+        }
+      }
+
+      if (app.tx.telemetryTimer) clearInterval(app.tx.telemetryTimer);
+      app.tx.telemetryTimer = setInterval(() => {
         const now = performance.now();
         app.tx.feeds.forEach(f => {
           if (f.kind === 'mic') return;
@@ -1494,11 +1670,9 @@
         });
       }, 1000);
 
-      startTxPeer(roomId);
+      startTxPeer(roomCode);
       await refreshTxDevices();
-      if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
-        navigator.mediaDevices.addEventListener('devicechange', refreshTxDevices);
-      }
+      updateTxHeader();
 
       if (savedCfg && Array.isArray(savedCfg.feeds) && savedCfg.feeds.length > 0) {
         const hasGranted = app.tx.devices.video.some(d => d.label) || app.tx.devices.audio.some(d => d.label);
@@ -1511,16 +1685,17 @@
       app.tx.signalReady = ready;
       const pill = document.getElementById('txSignalPill');
       document.getElementById('btnCopyUrl').disabled = !ready;
+      document.getElementById('btnCopyCode').disabled = !ready;
       if (ready) {
         pill.className = 'pill pill-green';
-        pill.innerHTML = '<span class="dot"></span> SIGNAL READY';
+        pill.innerHTML = '<span class="dot"></span> READY';
       } else {
         pill.className = 'pill';
-        pill.innerHTML = '<span class="dot"></span> SIGNALLING';
+        pill.innerHTML = '<span class="dot"></span> CONNECTING';
       }
     }
 
-    function startTxPeer(roomId) {
+    function startTxPeer(roomCode) {
       setTxSignalReady(false);
       if (app.tx.peer) {
         app.tx.viewers.forEach(v => v.calls.forEach(c => { try { c.close(); } catch {} }));
@@ -1528,7 +1703,7 @@
         try { app.tx.peer.destroy(); } catch {}
       }
 
-      const peer = new Peer(PEER_PREFIX + roomId, PEER_OPTIONS);
+      const peer = new Peer(PEER_PREFIX + roomCode, PEER_OPTIONS);
       app.tx.peer = peer;
 
       peer.on('open', () => {
@@ -1586,43 +1761,55 @@
 
       peer.on('error', (err) => {
         if (err.type === 'unavailable-id') {
-          const fresh = generateRoomId();
+          const fresh = generateRoomCode();
           localStorage.setItem(TX_ROOM_KEY, fresh);
-          app.tx.roomId = fresh;
+          app.tx.roomCode = fresh;
+          document.getElementById('txRoomCodePill').textContent = fresh;
           startTxPeer(fresh);
-          showToast('ROOM REFRESHED — NEW URL READY', true);
+          showToast('CODE REFRESHED: ' + fresh, true);
         }
       });
     }
 
-    function resetRoomId() {
-      const fresh = generateRoomId();
+    function resetRoomCode() {
+      const fresh = generateRoomCode();
       localStorage.setItem(TX_ROOM_KEY, fresh);
-      app.tx.roomId = fresh;
+      app.tx.roomCode = fresh;
+      document.getElementById('txRoomCodePill').textContent = fresh;
       startTxPeer(fresh);
       updateTxHeader();
-      showToast('NEW URL GENERATED', true);
+      showToast('NEW CODE: ' + fresh, true);
     }
 
-    function buildShareUrl() {
-      const base = (window.location.origin && window.location.origin !== 'null' && !window.location.protocol.startsWith('about'))
-        ? (window.location.origin + window.location.pathname)
-        : window.location.href.split('?')[0].split('#')[0];
-      return `${base}?room=${encodeURIComponent(app.tx.roomId)}`;
-    }
-
-    function copyShareUrl() {
-      if (!app.tx.signalReady) return;
-      const url = buildShareUrl();
+    function copyTextFallback(text) {
       const ta = document.createElement('textarea');
-      ta.value = url;
+      ta.value = text;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
       try { document.execCommand('copy'); } catch {}
       ta.remove();
+    }
 
+    function copyRoomCode() {
+      if (!app.tx.signalReady) return;
+      copyTextFallback(app.tx.roomCode);
+      const label = document.getElementById('copyCodeText');
+      label.textContent = 'COPIED';
+      setTimeout(() => { label.textContent = 'COPY CODE'; }, 1600);
+    }
+
+    function buildShareUrl() {
+      const base = (window.location.origin && window.location.origin !== 'null' && !window.location.protocol.startsWith('about'))
+        ? (window.location.origin + window.location.pathname)
+        : window.location.href.split('?')[0].split('#')[0];
+      return `${base}?room=${encodeURIComponent(app.tx.roomCode)}`;
+    }
+
+    function copyShareUrl() {
+      if (!app.tx.signalReady) return;
+      copyTextFallback(buildShareUrl());
       const label = document.getElementById('copyUrlText');
       label.textContent = 'COPIED';
       setTimeout(() => { label.textContent = 'COPY URL'; }, 1600);
@@ -1776,12 +1963,19 @@
       if (feed.kind !== 'camera') return;
       const vTrack = feed.stream.getVideoTracks()[0];
       if (!vTrack) return;
-      vTrack.onended = () => {
+      const markRevoked = () => {
         if (feed._intentionalStop) return;
         feed.revoked = true;
         showSingleCamNotice();
         const ov = feed.el?.querySelector('.revoked-overlay');
         if (ov) ov.classList.remove('hidden');
+      };
+      vTrack.onended = markRevoked;
+      vTrack.onmute = () => {
+        if (feed._intentionalStop || feed.blackout) return;
+        setTimeout(() => {
+          if (vTrack.readyState === 'ended' || vTrack.muted) markRevoked();
+        }, 1200);
       };
     }
 
@@ -2228,8 +2422,26 @@
     }
 
     /* =========================================================================
-       RECEIVER: SHARED AUDIO CONTEXT + MASTER LIMITER + CENTER-NORMAL MIXER
+       RECEIVER: SHARED AUDIO ENGINE + CENTER-NORMAL MIXER + MULTIVIEWER
        ========================================================================= */
+    function teardownReceiver() {
+      clearRxTimers();
+      stopLazyMeterLoop();
+      if (app.rx.telemetryTimer) { clearInterval(app.rx.telemetryTimer); app.rx.telemetryTimer = null; }
+      if (app.rx.statsTimer) { clearInterval(app.rx.statsTimer); app.rx.statsTimer = null; }
+      if (app.rx.isRecordingAll) stopAllRecording(false);
+
+      Array.from(app.rx.videoFeeds.keys()).forEach(id => removeRxStream(id));
+      Array.from(app.rx.audioChannels.keys()).forEach(id => removeRxStream(id));
+
+      if (app.rx.conn) { try { app.rx.conn.close(); } catch {} app.rx.conn = null; }
+      if (app.rx.peer) { try { app.rx.peer.destroy(); } catch {} app.rx.peer = null; }
+      app.rx.connected = false;
+      closeAudioDrawer();
+      closeRecordingsDrawer();
+      closeSwitchCodeModal();
+    }
+
     function ensureRxAudioEngine() {
       if (app.rx.audioCtx) return app.rx.audioCtx;
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -2251,9 +2463,7 @@
       app.rx.masterGain = masterGain;
       app.rx.masterLimiter = limiter;
 
-      if (ctx.state === 'suspended') {
-        showAudioUnlockBanner();
-      }
+      if (ctx.state === 'suspended') showAudioUnlockBanner();
       return ctx;
     }
 
@@ -2277,8 +2487,8 @@
       onMasterVolumeInput(100);
     }
 
-    function initReceiver(roomId) {
-      loadRxSaved(roomId);
+    function initReceiver(roomCode) {
+      loadRxSaved(roomCode);
       app.rx.masterVolume = app.rx.saved.masterVolume !== undefined ? app.rx.saved.masterVolume : 100;
       document.getElementById('masterFader').value = app.rx.masterVolume;
       updateFaderVisual(
@@ -2288,35 +2498,38 @@
       );
       setRxLayoutMode(app.rx.saved.layoutMode || 'grid', false);
 
-      const unlockOnce = () => {
-        if (app.rx.audioCtx && app.rx.audioCtx.state === 'suspended') {
-          app.rx.audioCtx.resume().then(() => {
-            document.getElementById('rxAudioUnlockBar').classList.add('hidden');
-          }).catch(() => {});
-        }
-      };
-      window.addEventListener('pointerdown', unlockOnce, { passive: true });
+      if (!app.rxListenersBound) {
+        app.rxListenersBound = true;
+        const unlockOnce = () => {
+          if (app.rx.audioCtx && app.rx.audioCtx.state === 'suspended') {
+            app.rx.audioCtx.resume().then(() => {
+              document.getElementById('rxAudioUnlockBar').classList.add('hidden');
+            }).catch(() => {});
+          }
+        };
+        window.addEventListener('pointerdown', unlockOnce, { passive: true });
 
-      window.addEventListener('keydown', (e) => {
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-        if (e.key === 'h' || e.key === 'H') toggleHideUI();
-        if (e.key === 'Escape') {
-          if (document.body.classList.contains('ui-hidden')) toggleHideUI(false);
-          else { closeAudioDrawer(); closeRecordingsDrawer(); }
-        }
-      });
+        window.addEventListener('keydown', (e) => {
+          if (!app.isReceiver) return;
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+          if (e.key === 'h' || e.key === 'H') toggleHideUI();
+          if (e.key === 'Escape') {
+            if (document.body.classList.contains('ui-hidden')) toggleHideUI(false);
+            else { closeAudioDrawer(); closeRecordingsDrawer(); closeSwitchCodeModal(); }
+          }
+        });
 
-      window.addEventListener('resize', () => {
-        app.rx.videoFeeds.forEach(f => applyVideoBoxTransform(f));
-      });
+        window.addEventListener('resize', () => {
+          if (app.isReceiver) app.rx.videoFeeds.forEach(f => applyVideoBoxTransform(f));
+        });
 
-      window.addEventListener('pagehide', () => {
-        clearRxTimers();
-        stopLazyMeterLoop();
-        if (app.rx.peer) { try { app.rx.peer.destroy(); } catch {} }
-      });
+        window.addEventListener('pagehide', () => {
+          clearRxTimers();
+          stopLazyMeterLoop();
+          if (app.rx.peer) { try { app.rx.peer.destroy(); } catch {} }
+        });
+      }
 
-      // 1-second lightweight FPS/resolution telemetry update
       app.rx.telemetryTimer = setInterval(() => {
         const now = performance.now();
         app.rx.videoFeeds.forEach(vf => {
@@ -2334,7 +2547,6 @@
         });
       }, 1000);
 
-      // 2.5-second conservative getStats() poll for active codec detection
       app.rx.statsTimer = setInterval(async () => {
         for (const vf of app.rx.videoFeeds.values()) {
           if (!vf.call || !vf.call.peerConnection) continue;
@@ -2353,7 +2565,7 @@
         }
       }, 2500);
 
-      connectReceiverPeer(roomId);
+      connectReceiverPeer(roomCode);
     }
 
     function clearRxTimers() {
@@ -2369,21 +2581,21 @@
 
     function manualReconnectRx() {
       showToast('RECONNECTING...', false, 1400);
-      connectReceiverPeer(app.rx.roomId);
+      connectReceiverPeer(app.rx.roomCode);
     }
 
     function scheduleRxRetry() {
       if (app.rx.retryTimer) return;
       app.rx.retryTimer = setTimeout(() => {
         app.rx.retryTimer = null;
-        if (!app.rx.connected) connectReceiverPeer(app.rx.roomId);
+        if (!app.rx.connected && app.isReceiver) connectReceiverPeer(app.rx.roomCode);
       }, 3500);
     }
 
-    function connectReceiverPeer(roomId) {
+    function connectReceiverPeer(roomCode) {
       clearRxTimers();
       app.rx.connected = false;
-      setRxStage('SIGNALLING...');
+      setRxStage('CONNECTING...');
 
       if (app.rx.peer) {
         try { app.rx.peer.destroy(); } catch {}
@@ -2395,9 +2607,9 @@
 
       peer.on('open', () => {
         if (app.rx.peer !== peer) return;
-        setRxStage('DIALING HOST...');
+        setRxStage('DIALING ' + roomCode + '...');
 
-        const conn = peer.connect(PEER_PREFIX + roomId, {
+        const conn = peer.connect(PEER_PREFIX + roomCode, {
           reliable: true,
           serialization: 'json'
         });
@@ -2405,7 +2617,7 @@
 
         app.rx.dialTimeout = setTimeout(() => {
           if (!app.rx.connected) {
-            setRxStage('RETRYING HOST...');
+            setRxStage('RETRYING ' + roomCode + '...');
             scheduleRxRetry();
           }
         }, 4500);
@@ -2578,7 +2790,6 @@
           const volume = savedA.volume !== undefined ? savedA.volume : 100;
           const wavRecord = isAudioOnly ? true : Boolean(savedA.wavRecord);
 
-          // Hidden muted <audio> sink to force Chrome WebRTC remote audio decoding
           const sinkAudioEl = document.createElement('audio');
           sinkAudioEl.autoplay = true;
           sinkAudioEl.playsInline = true;
@@ -2689,7 +2900,6 @@
       document.getElementById('btnRec').disabled = total === 0;
     }
 
-    /* Video-Only Window Rendering */
     function renderRxVideoWindow(vf) {
       const canvas = document.getElementById('rxCanvas');
       const win = document.createElement('div');
@@ -2761,7 +2971,7 @@
       if (!vf.el) return;
       const canvas = document.getElementById('rxCanvas');
       const cw = canvas.clientWidth || window.innerWidth;
-      const ch = canvas.clientHeight || (window.innerHeight - 40);
+      const ch = canvas.clientHeight || (window.innerHeight - 42);
       const px = (vf.box.x / 100) * cw;
       const py = (vf.box.y / 100) * ch;
       vf.el.style.width = vf.box.w.toFixed(3) + '%';
@@ -2922,7 +3132,7 @@
     }
 
     /* =========================================================================
-       DEDICATED AUDIO MIXER DRAWER + LAZY METERING LOOP (0% IDLE OVERHEAD)
+       DEDICATED AUDIO MIXER DRAWER + LAZY METERING LOOP
        ========================================================================= */
     function openAudioDrawer() {
       app.rx.audioDrawerOpen = true;
@@ -2947,7 +3157,7 @@
           app.rx.meterRafId = null;
           return;
         }
-        if (now - app.rx.lastMeterTs >= 55) { // ~18fps
+        if (now - app.rx.lastMeterTs >= 55) {
           app.rx.lastMeterTs = now;
           app.rx.audioChannels.forEach(ch => {
             if (!ch.analyser) return;
@@ -3096,13 +3306,14 @@
       if (hidden) {
         closeAudioDrawer();
         closeRecordingsDrawer();
+        closeSwitchCodeModal();
         showToast('UI HIDDEN — PRESS H TO RESTORE', false, 1500);
       }
     }
 
-    function loadRxSaved(roomId) {
+    function loadRxSaved(roomCode) {
       try {
-        const raw = localStorage.getItem(RX_CFG_PREFIX + roomId);
+        const raw = localStorage.getItem(RX_CFG_PREFIX + roomCode);
         if (raw) {
           const parsed = JSON.parse(raw);
           app.rx.saved = {
@@ -3111,11 +3322,14 @@
             boxes: parsed.boxes || {},
             audio: parsed.audio || {}
           };
+          return;
         }
       } catch {}
+      app.rx.saved = { layoutMode: 'grid', masterVolume: 100, boxes: {}, audio: {} };
     }
 
     function saveRxState() {
+      if (!app.rx.roomCode) return;
       const boxes = { ...app.rx.saved.boxes };
       const audio = { ...app.rx.saved.audio };
       app.rx.videoFeeds.forEach(vf => { boxes[vf.streamId] = { ...vf.box }; });
@@ -3128,7 +3342,7 @@
         boxes,
         audio
       };
-      localStorage.setItem(RX_CFG_PREFIX + app.rx.roomId, JSON.stringify(app.rx.saved));
+      localStorage.setItem(RX_CFG_PREFIX + app.rx.roomCode, JSON.stringify(app.rx.saved));
     }
 
     /* =========================================================================
@@ -3273,7 +3487,7 @@
     }
 
     function toggleRecordingAll() {
-      if (app.rx.isRecordingAll) stopAllRecording();
+      if (app.rx.isRecordingAll) stopAllRecording(true);
       else startAllRecording();
     }
 
@@ -3359,7 +3573,7 @@
       wavRec.start().catch(() => {});
     }
 
-    function stopAllRecording() {
+    function stopAllRecording(openDrawer = true) {
       app.rx.isRecordingAll = false;
       clearInterval(app.rx.recAllTimer);
       document.getElementById('recBtnLabel').textContent = '● REC';
@@ -3372,7 +3586,7 @@
         if (ch.wavRecorder) { ch.wavRecorder.stop(); ch.wavRecorder = null; }
       });
 
-      setTimeout(() => openRecordingsDrawer(), 250);
+      if (openDrawer) setTimeout(() => openRecordingsDrawer(), 250);
     }
 
     function openRecordingsDrawer() {
