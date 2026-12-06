@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>broadcast</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
@@ -26,19 +26,20 @@
 
     :root {
       --bg-canvas: #0B0B0E;
-      --bg-panel: #141419;
-      --bg-elevated: #1B1B22;
-      --bg-hover: #24242E;
-      --border: #2A2A35;
-      --border-strong: #3C3C4B;
-      --ink-primary: #F4F4F6;
-      --ink-secondary: #8E8E9E;
-      --ink-muted: #5A5A6A;
+      --bg-panel: #131419;
+      --bg-elevated: #1A1C24;
+      --bg-hover: #222530;
+      --border: #252834;
+      --border-strong: #363B4D;
+      --ink-primary: #F3F4F6;
+      --ink-secondary: #8C92A4;
+      --ink-muted: #585E70;
       --accent-red: #E10600;
       --accent-red-hover: #B80500;
       --accent-green: #00D26A;
-      --font-bold: 'WRCCleanBold', 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
-      --font-roman: 'WRCCleanRoman', 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
+      --accent-amber: #F5A623;
+      --font-bold: 'WRCCleanBold', 'DIN Alternate', 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+      --font-roman: 'WRCCleanRoman', 'DIN Alternate', 'Barlow Condensed', 'Inter', system-ui, sans-serif;
       --radius: 2px;
       --bar-h: 44px;
     }
@@ -66,7 +67,7 @@
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--radius); }
 
     .hidden { display: none !important; }
-    .font-bold { font-family: var(--font-bold); letter-spacing: 0.04em; }
+    .font-bold { font-family: var(--font-bold); letter-spacing: 0.05em; }
     .tabular { font-family: var(--font-bold); font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
 
     /* =========================================================================
@@ -131,8 +132,9 @@
     }
     .select:focus { border-color: var(--border-strong); }
     .select option { background: var(--bg-panel); color: var(--ink-primary); }
+    .select-xs { height: 22px; padding: 0 6px; font-size: 10px; }
 
-    /* Checkbox */
+    /* Custom Checkbox */
     .chk-label {
       display: inline-flex;
       align-items: center;
@@ -146,8 +148,8 @@
     .chk {
       appearance: none;
       -webkit-appearance: none;
-      width: 13px;
-      height: 13px;
+      width: 14px;
+      height: 14px;
       background: var(--bg-canvas);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
@@ -162,13 +164,47 @@
     .chk:checked::after {
       content: '';
       position: absolute;
-      left: 3.5px;
-      top: 1px;
+      left: 4px;
+      top: 1.5px;
       width: 4px;
       height: 7px;
       border: solid #FFFFFF;
       border-width: 0 1.6px 1.6px 0;
       transform: rotate(45deg);
+    }
+    .chk:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Volume Range Slider */
+    .vol-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      background: var(--border-strong);
+      border-radius: var(--radius);
+      outline: none;
+      cursor: pointer;
+    }
+    .vol-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      background: var(--ink-primary);
+      border: 1px solid var(--bg-canvas);
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+    .vol-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      background: var(--ink-primary);
+      border: 1px solid var(--bg-canvas);
+      border-radius: var(--radius);
+      cursor: pointer;
     }
 
     /* Status Pills */
@@ -197,6 +233,11 @@
       color: var(--accent-green);
       border-color: rgba(0, 210, 106, 0.35);
       background: rgba(0, 210, 106, 0.08);
+    }
+    .pill-amber {
+      color: var(--accent-amber);
+      border-color: rgba(245, 166, 35, 0.35);
+      background: rgba(245, 166, 35, 0.08);
     }
     .dot {
       width: 6px;
@@ -230,7 +271,7 @@
     .bar-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
     .stat-text {
@@ -242,7 +283,7 @@
       white-space: nowrap;
     }
     .stat-text strong { color: var(--ink-primary); }
-    .divider { width: 1px; height: 18px; background: var(--border); }
+    .divider { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
 
     /* =========================================================================
        TRANSMITTER WORKSPACE
@@ -259,7 +300,7 @@
     .tx-notice {
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
-      border-left: 3px solid var(--accent-red);
+      border-left: 3px solid var(--accent-amber);
       border-radius: var(--radius);
       padding: 8px 12px;
       margin-bottom: 12px;
@@ -283,23 +324,23 @@
     }
     .tx-action-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(145px, 190px));
-      gap: 12px;
+      grid-template-columns: repeat(5, minmax(120px, 150px));
+      gap: 10px;
     }
     .tx-action-card {
       background: var(--bg-panel);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 24px 16px;
+      padding: 22px 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 10px;
       cursor: pointer;
       color: var(--ink-primary);
       font-family: var(--font-bold);
-      font-size: 12px;
+      font-size: 11px;
       letter-spacing: 0.08em;
       transition: background 0.1s, border-color 0.1s;
     }
@@ -312,7 +353,7 @@
 
     .tx-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
       gap: 12px;
       align-content: start;
     }
@@ -364,7 +405,7 @@
       text-transform: uppercase;
       padding: 2px 4px;
       width: 100%;
-      max-width: 165px;
+      max-width: 150px;
       outline: none;
     }
     .feed-name-input:hover { border-color: var(--border); }
@@ -413,17 +454,18 @@
       color: var(--ink-secondary);
     }
 
-    .tx-vu-bar {
+    .vu-bar {
       height: 3px;
       width: 100%;
       background: var(--bg-canvas);
       overflow: hidden;
     }
-    .tx-vu-fill {
+    .vu-fill {
       height: 100%;
       width: 0%;
       background: var(--accent-green);
-      transition: width 0.05s linear;
+      transform-origin: left center;
+      will-change: width;
     }
 
     .tx-tile-foot {
@@ -438,10 +480,7 @@
       flex-wrap: wrap;
     }
     .tx-dev-select {
-      height: 22px;
-      max-width: 155px;
-      padding: 0 6px;
-      font-size: 10px;
+      max-width: 135px;
     }
     .tx-telemetry {
       font-family: var(--font-bold);
@@ -452,7 +491,7 @@
     }
 
     /* =========================================================================
-       RECEIVER WORKSPACE (F1TV FREEFORM MULTIVIEWER)
+       RECEIVER WORKSPACE (VIDEO-ONLY F1TV MULTIVIEWER)
        ========================================================================= */
     .rx-canvas {
       position: relative;
@@ -473,9 +512,27 @@
       color: var(--ink-secondary);
     }
 
-    /* Receiver Feed Window */
+    .audio-unlock-bar {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1400;
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent-amber);
+      border-radius: var(--radius);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    /* Receiver Video Window (GPU-accelerated translate3d) */
     .rx-win {
       position: absolute;
+      top: 0;
+      left: 0;
       background: #000000;
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
@@ -484,17 +541,13 @@
       overflow: hidden;
       min-width: 180px;
       min-height: 100px;
-    }
-    .rx-win.audio-only {
-      min-width: 210px;
-      min-height: 76px;
-      background: var(--bg-panel);
+      will-change: transform;
     }
     .rx-win.recording { border-color: var(--accent-red); }
 
     .rx-win-head {
       height: 26px;
-      background: rgba(20, 20, 25, 0.95);
+      background: #131419;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -538,12 +591,6 @@
       align-items: center;
       justify-content: center;
     }
-    .rx-win.audio-only .rx-win-body {
-      background: var(--bg-panel);
-      padding: 8px 10px;
-      flex-direction: column;
-      gap: 6px;
-    }
     .rx-win-body video {
       width: 100%;
       height: 100%;
@@ -577,77 +624,20 @@
       background: linear-gradient(135deg, transparent 55%, var(--border-strong) 55%, var(--border-strong) 70%, transparent 70%, transparent 82%, var(--ink-secondary) 82%);
     }
 
-    /* Audio Dropdown */
-    .audio-dropdown-wrap { position: relative; }
-    .audio-dropdown {
-      position: fixed;
-      top: 48px;
-      min-width: 220px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
-      padding: 6px;
-      z-index: 1600;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .audio-dd-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 5px 6px;
-      background: var(--bg-elevated);
-      border-radius: var(--radius);
-      gap: 8px;
-    }
-
     /* =========================================================================
-       HIDE UI MODE (DISTRACTION-FREE VIEWING)
-       ========================================================================= */
-    body.ui-hidden .topbar { display: none !important; }
-    body.ui-hidden .rx-canvas { height: 100vh !important; }
-    body.ui-hidden .rx-win { border: none !important; border-radius: 0 !important; }
-    body.ui-hidden .rx-win-head,
-    body.ui-hidden .rh { display: none !important; }
-
-    .show-ui-zone {
-      position: fixed;
-      top: 0;
-      right: 0;
-      width: 150px;
-      height: 54px;
-      z-index: 2500;
-      display: none;
-      align-items: flex-start;
-      justify-content: flex-end;
-      padding: 10px 12px;
-    }
-    body.ui-hidden .show-ui-zone { display: flex; }
-    .show-ui-pill {
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.15s ease;
-    }
-    .show-ui-zone:hover .show-ui-pill {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    /* =========================================================================
-       RECORDINGS DRAWER
+       SLIDE-OVER PANELS (AUDIO MIXER & RECORDINGS)
        ========================================================================= */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.65);
       z-index: 2000;
       display: flex;
       justify-content: flex-end;
     }
     .drawer {
       width: 100%;
-      max-width: 460px;
+      max-width: 440px;
       height: 100%;
       background: var(--bg-panel);
       border-left: 1px solid var(--border-strong);
@@ -677,8 +667,60 @@
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Audio Mixer Channel Strip */
+    .audio-strip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
       gap: 8px;
     }
+    .audio-strip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .audio-strip-mid {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .audio-strip-bot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: var(--radius);
+      font-family: var(--font-bold);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-secondary);
+    }
+    .tag-wav {
+      color: var(--accent-green);
+      border-color: rgba(0, 210, 106, 0.4);
+    }
+    .tag-webm {
+      color: var(--ink-primary);
+      border-color: var(--border-strong);
+    }
+
     .rec-item {
       background: var(--bg-elevated);
       border: 1px solid var(--border);
@@ -689,8 +731,53 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .rec-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .rec-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .rec-sub { font-size: 11px; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+    /* =========================================================================
+       HIDE UI MODE (DISTRACTION-FREE VIEWING)
+       ========================================================================= */
+    body.ui-hidden .topbar,
+    body.ui-hidden .drawer-backdrop,
+    body.ui-hidden .audio-unlock-bar { display: none !important; }
+    body.ui-hidden .rx-canvas { height: 100vh !important; }
+    body.ui-hidden .rx-win { border: none !important; border-radius: 0 !important; }
+    body.ui-hidden .rx-win-head,
+    body.ui-hidden .rh { display: none !important; }
+
+    .show-ui-zone {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 220px;
+      height: 52px;
+      z-index: 2500;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 10px;
+    }
+    body.ui-hidden .show-ui-zone { display: flex; }
+    .show-ui-pill {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .show-ui-zone:hover .show-ui-pill {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Hidden DOM audio sink host */
+    #rxAudioSinkHost {
+      position: fixed;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+    }
 
     /* Toast */
     .toast-host {
@@ -716,8 +803,8 @@
     }
     .toast.ok { border-left-color: var(--accent-green); }
 
-    @media (max-width: 720px) {
-      .tx-action-grid { grid-template-columns: 1fr; width: 100%; max-width: 260px; }
+    @media (max-width: 780px) {
+      .tx-action-grid { grid-template-columns: repeat(2, 1fr); width: 100%; max-width: 340px; }
       .tx-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -729,7 +816,7 @@
   <div id="txApp" class="hidden">
     <header class="topbar">
       <div class="bar-group">
-        <span id="txSignalPill" class="pill"><span class="dot pulse"></span> SIGNALLING...</span>
+        <span id="txSignalPill" class="pill"><span class="dot pulse"></span> SIGNALLING</span>
         <span id="txStatusPill" class="pill"><span class="dot"></span> STANDBY</span>
         <span class="stat-text"><strong id="txFeedCount">0</strong> FEEDS</span>
         <div class="divider"></div>
@@ -737,25 +824,30 @@
       </div>
 
       <div class="bar-group">
-        <button class="btn" onclick="addCameraFeed()">
+        <button class="btn" onclick="addCameraFeed({ sourceValue: 'facing:user', label: 'FRONT CAM' })">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="1"/></svg>
-          + CAMERA
+          FRONT CAM
         </button>
+        <button class="btn" onclick="addCameraFeed({ sourceValue: 'facing:environment', label: 'BACK CAM' })">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="1"/></svg>
+          BACK CAM
+        </button>
+        <button class="btn" onclick="addCameraFeed()">+ CAMERA</button>
         <button class="btn" onclick="addScreenFeed()">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="1"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          + SCREEN
+          SCREEN
         </button>
         <button class="btn" onclick="addMicFeed()">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-          + MIC
+          MIC
         </button>
       </div>
 
       <div class="bar-group">
-        <select id="txQuality" class="select" onchange="onQualityChange()">
-          <option value="2500000">1080p LITE 2.5M</option>
-          <option value="4500000" selected>1080p STD 4.5M</option>
-          <option value="8000000">1080p HIGH 8M</option>
+        <select id="txQuality" class="select" onchange="onVideoBitrateChange()">
+          <option value="4500000">1080p60 · 4.5M</option>
+          <option value="8000000" selected>1080p60 · 8.0M</option>
+          <option value="12000000">1080p60 · 12.0M</option>
         </select>
         <button id="btnCopyUrl" class="btn btn-red" onclick="copyShareUrl()" disabled>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -769,7 +861,7 @@
 
     <main class="tx-stage">
       <div id="txHardwareNotice" class="tx-notice hidden">
-        <span id="txHardwareNoticeText">Hardware supports 1 active camera at a time — use FLIP to switch Front/Back, or stream additional angles from another device.</span>
+        <span>Hardware supports 1 active camera at a time — use FLIP to switch Front/Back, or stream additional angles from another device.</span>
         <button class="btn btn-icon-xs" onclick="document.getElementById('txHardwareNotice').classList.add('hidden')">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -777,17 +869,25 @@
 
       <div id="txEmpty" class="tx-empty">
         <div class="tx-action-grid">
+          <button class="tx-action-card" onclick="addCameraFeed({ sourceValue: 'facing:user', label: 'FRONT CAM' })">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="1"/></svg>
+            FRONT CAM
+          </button>
+          <button class="tx-action-card" onclick="addCameraFeed({ sourceValue: 'facing:environment', label: 'BACK CAM' })">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="1"/></svg>
+            BACK CAM
+          </button>
           <button class="tx-action-card" onclick="addCameraFeed()">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="1"/></svg>
-            ADD CAMERA
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            CAMERA
           </button>
           <button class="tx-action-card" onclick="addScreenFeed()">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="1"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            ADD SCREEN
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="1"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            SCREEN
           </button>
           <button class="tx-action-card" onclick="addMicFeed()">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-            ADD MICROPHONE
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            MIC
           </button>
         </div>
         <button id="btnRestoreTx" class="btn hidden" onclick="restoreSavedTxFeeds()">RESTORE SAVED FEEDS</button>
@@ -803,8 +903,8 @@
   <div id="rxApp" class="hidden">
     <header class="topbar">
       <div class="bar-group">
-        <span id="rxStatusPill" class="pill"><span class="dot pulse"></span> SIGNALLING...</span>
-        <button class="btn btn-xs" onclick="manualReconnectRx()">RECONNECT</button>
+        <span id="rxStatusPill" class="pill"><span class="dot pulse"></span> SIGNALLING</span>
+        <button class="btn btn-xs" onclick="manualReconnectRx()">RETRY</button>
       </div>
 
       <div class="bar-group">
@@ -813,18 +913,15 @@
         <button id="btnPresetSide" class="btn btn-xs" onclick="applyRxPreset('side')">SIDE</button>
         <button id="btnPresetFree" class="btn btn-xs" onclick="setRxLayoutMode('free')">FREE</button>
         <div class="divider"></div>
-        <div class="audio-dropdown-wrap">
-          <button id="btnAudioMenu" class="btn btn-xs" onclick="toggleAudioDropdown(event)">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-            AUDIO (<span id="rxAudioActiveCount">0</span>)
-          </button>
-          <div id="rxAudioDropdown" class="audio-dropdown hidden"></div>
-        </div>
+        <button id="btnAudioTab" class="btn btn-xs" onclick="openAudioDrawer()">
+          <span id="rxAudioDot" class="dot" style="color:var(--ink-muted);"></span>
+          AUDIO <span id="rxAudioSummary" class="tabular">0/0</span>
+        </button>
       </div>
 
       <div class="bar-group">
         <button id="btnRec" class="btn btn-red" onclick="toggleRecordingAll()" disabled>
-          <span id="recBtnLabel">● REC ALL</span>
+          <span id="recBtnLabel">● REC</span>
           <span id="recTimer" class="tabular hidden">00:00:00</span>
         </button>
         <button class="btn" onclick="openRecordingsDrawer()">
@@ -838,18 +935,42 @@
     </header>
 
     <main id="rxCanvas" class="rx-canvas">
+      <div id="rxAudioUnlockBar" class="audio-unlock-bar hidden" onclick="unlockAllRxAudio()">
+        <span class="dot pulse" style="color:var(--accent-amber);"></span>
+        <span class="font-bold" style="font-size:11px; color:var(--accent-amber);">CLICK TO ENABLE AUDIO</span>
+      </div>
+
       <div id="rxEmpty" class="rx-empty">
         <span id="rxEmptyText" class="font-bold" style="font-size:12px; letter-spacing:0.1em;">SIGNALLING...</span>
-        <button class="btn btn-xs" onclick="manualReconnectRx()">RECONNECT</button>
+        <button class="btn btn-xs" onclick="manualReconnectRx()">RETRY</button>
       </div>
     </main>
 
-    <!-- Hover zone to restore UI in Hide UI mode -->
+    <!-- Hidden DOM <audio> sinks for reliable WebRTC audio decoding -->
+    <div id="rxAudioSinkHost"></div>
+
+    <!-- Top-center hover zone to restore UI in Hide UI mode -->
     <div class="show-ui-zone">
       <button class="btn show-ui-pill" onclick="toggleHideUI(false)">SHOW UI (H)</button>
     </div>
 
-    <!-- Recordings Drawer -->
+    <!-- Dedicated AUDIO MIXER Slide-Over Drawer -->
+    <div id="audioDrawerBackdrop" class="drawer-backdrop hidden" onclick="if(event.target===this) closeAudioDrawer()">
+      <div class="drawer">
+        <div class="drawer-head">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="font-bold" style="font-size:12px; letter-spacing:0.08em;">AUDIO MIXER</span>
+            <span id="audioDrawerCount" class="pill">0 CH</span>
+          </div>
+          <button class="btn btn-icon-xs" onclick="closeAudioDrawer()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="audioMixerList" class="drawer-list"></div>
+      </div>
+    </div>
+
+    <!-- RECORDINGS Slide-Over Drawer -->
     <div id="recDrawerBackdrop" class="drawer-backdrop hidden" onclick="if(event.target===this) closeRecordingsDrawer()">
       <div class="drawer">
         <div class="drawer-head">
@@ -859,7 +980,7 @@
           </button>
         </div>
         <div class="drawer-actions">
-          <button id="btnDownloadZip" class="btn btn-red" style="flex:1;" onclick="downloadAllZip()" disabled>DOWNLOAD ZIP</button>
+          <button id="btnDownloadZip" class="btn btn-red" style="flex:1;" onclick="downloadAllZip()" disabled>DOWNLOAD ALL (.ZIP)</button>
           <button class="btn" onclick="clearRecordings()">CLEAR</button>
         </div>
         <div id="recList" class="drawer-list"></div>
@@ -872,12 +993,14 @@
 
   <script>
     /* =========================================================================
-       ROBUST MULTI-STUN + PUBLIC TURN ICE CONFIGURATION
+       CONFIGURATION & ICE SERVERS (STUN + PUBLIC TURN)
        ========================================================================= */
-    const PEER_PREFIX = 'bc-live-v3-';
-    const TX_ROOM_KEY = 'bc_tx_room_v3';
-    const TX_CFG_KEY = 'bc_tx_cfg_v3';
-    const RX_CFG_PREFIX = 'bc_rx_cfg_v3_';
+    const PEER_PREFIX = 'bc-live-v4-';
+    const TX_ROOM_KEY = 'bc_tx_room_v4';
+    const TX_CFG_KEY = 'bc_tx_cfg_v4';
+    const RX_CFG_PREFIX = 'bc_rx_cfg_v4_';
+    const MAX_AUDIO_BPS = 128000;
+    const AUDIO_BITRATES = [32000, 64000, 96000, 128000];
 
     const PEER_OPTIONS = {
       pingInterval: 5000,
@@ -888,22 +1011,12 @@
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' },
           { urls: 'stun:stun.cloudflare.com:3478' },
           {
             urls: [
               'turn:openrelay.metered.ca:80',
               'turn:openrelay.metered.ca:443',
               'turn:openrelay.metered.ca:443?transport=tcp'
-            ],
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: [
-              'turn:a.relay.metered.ca:80',
-              'turn:a.relay.metered.ca:443',
-              'turn:a.relay.metered.ca:443?transport=tcp'
             ],
             username: 'openrelayproject',
             credential: 'openrelayproject'
@@ -915,13 +1028,14 @@
     const app = {
       isReceiver: false,
       zTop: 20,
+      lastMeterTs: 0,
 
       tx: {
         roomId: '',
         peer: null,
         signalReady: false,
-        bitrate: 4500000,
-        feeds: [], // { streamId, label, kind, stream, sourceValue, facing, muted, blackout, revoked, el, audioCtx, analyser, waveCanvas, statsTimer }
+        videoBitrate: 8000000,
+        feeds: [], // { streamId, label, kind, stream, sourceValue, facing, muted, blackout, revoked, audioBitrate, el, videoEl, audioCtx, analyser, waveCanvas, fps, frameCount, lastFpsTs }
         viewers: new Map(), // viewerId -> { conn, calls: Map<streamId, MediaConnection> }
         devices: { video: [], audio: [] }
       },
@@ -931,12 +1045,14 @@
         peer: null,
         conn: null,
         connected: false,
-        stage: 'SIGNALLING...',
+        stage: 'SIGNALLING',
         dialTimeout: null,
         retryTimer: null,
         pingTimer: null,
         layoutMode: 'grid',
-        feeds: new Map(), // streamId -> { streamId, label, kind, hasVideo, hasAudio, stream, audioOn, el, mediaEl, audioCtx, analyser, statsTimer, recorder, chunks, recStart }
+        audioDrawerOpen: false,
+        videoFeeds: new Map(), // streamId -> { streamId, label, kind, stream, el, videoEl, box, fps, frameCount, lastFpsTs, recorder, chunks, recStart }
+        audioChannels: new Map(), // streamId -> { streamId, label, kind, isAudioOnly, stream, audioEl, enabled, volume, audioBitrate, wavRecord, audioCtx, analyser, wavRecorder, recStart }
         saved: { layoutMode: 'grid', boxes: {}, audio: {} },
         isRecordingAll: false,
         recAllStart: 0,
@@ -960,7 +1076,7 @@
         document.getElementById('txApp').classList.remove('hidden');
         initTransmitter();
       }
-      requestAnimationFrame(meterLoop);
+      requestAnimationFrame(unifiedRenderLoop);
     });
 
     function getRoomFromUrl() {
@@ -974,6 +1090,7 @@
     }
 
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const clampAudioBps = (bps) => Math.min(MAX_AUDIO_BPS, Math.max(32000, parseInt(bps, 10) || MAX_AUDIO_BPS));
 
     function showToast(msg, ok = false, duration = 2200) {
       const host = document.getElementById('toastHost');
@@ -1016,8 +1133,48 @@
       }
     }
 
+    /* Live FPS measurement via requestVideoFrameCallback */
+    function attachFpsMonitor(videoEl, targetObj, badgeId) {
+      targetObj.fps = 0;
+      targetObj.frameCount = 0;
+      targetObj.lastFpsTs = performance.now();
+
+      if (typeof videoEl.requestVideoFrameCallback === 'function') {
+        const onFrame = (now) => {
+          if (!videoEl.isConnected) return;
+          targetObj.frameCount++;
+          const elapsed = now - targetObj.lastFpsTs;
+          if (elapsed >= 1000) {
+            targetObj.fps = Math.round((targetObj.frameCount * 1000) / elapsed);
+            targetObj.frameCount = 0;
+            targetObj.lastFpsTs = now;
+            updateVideoTelemetryBadge(videoEl, targetObj, badgeId);
+          }
+          videoEl.requestVideoFrameCallback(onFrame);
+        };
+        videoEl.requestVideoFrameCallback(onFrame);
+      } else {
+        targetObj.statsTimer = setInterval(() => {
+          if (!videoEl.isConnected) { clearInterval(targetObj.statsTimer); return; }
+          updateVideoTelemetryBadge(videoEl, targetObj, badgeId);
+        }, 1000);
+      }
+    }
+
+    function updateVideoTelemetryBadge(videoEl, targetObj, badgeId) {
+      const el = document.getElementById(badgeId);
+      if (!el) return;
+      const track = targetObj.stream?.getVideoTracks()[0];
+      const s = track ? track.getSettings() : {};
+      const h = videoEl.videoHeight || s.height || 0;
+      const fps = targetObj.fps || Math.round(s.frameRate || 0);
+      if (h > 0) {
+        el.textContent = `${h}p · ${fps || '--'} FPS`;
+      }
+    }
+
     /* =========================================================================
-       BUG FIX 1: 3-TIER CAMERA ACQUISITION (NEVER USES EXACT RESOLUTION/FPS)
+       4-TIER 1080p60 CAMERA ACQUISITION (NO EXACT RESOLUTION/FPS CONSTRAINTS)
        ========================================================================= */
     async function acquireCameraStream(sourceValue, includeAudio = true) {
       const target = {};
@@ -1030,11 +1187,13 @@
       }
 
       const tiers = [
-        // Tier 1: 1080p ideal
+        // Tier 1: 1080p60 ideal
+        { ...target, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, max: 60 } },
+        // Tier 2: 1080p30 ideal
         { ...target, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
-        // Tier 2: 720p ideal
-        { ...target, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
-        // Tier 3: bare target without resolution/frameRate constraints
+        // Tier 3: 720p60 ideal
+        { ...target, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+        // Tier 4: bare target
         sourceValue === 'facing:user'
           ? { facingMode: 'user' }
           : sourceValue === 'facing:environment'
@@ -1047,9 +1206,11 @@
         try {
           if (includeAudio) {
             try {
-              return await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: true });
+              return await navigator.mediaDevices.getUserMedia({
+                video: videoConstraint,
+                audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } }
+              });
             } catch (e) {
-              // If audio permission/device failed, retry video-only on the same tier
               if (e.name !== 'NotReadableError' && e.name !== 'AbortError') {
                 return await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
               }
@@ -1073,7 +1234,44 @@
     }
 
     /* =========================================================================
-       TRANSMITTER: INSTANT LIVE, PEER LIFECYCLE & GHOST-LOCK PREVENTION
+       SDP OPUS BITRATE TRANSFORM (MAX 128 KBPS)
+       ========================================================================= */
+    function transformSdpOpusBitrate(sdp, audioBps) {
+      const bps = clampAudioBps(audioBps);
+      const lines = sdp.split('\r\n');
+      let opusPt = null;
+      for (const line of lines) {
+        const m = line.match(/^a=rtpmap:(\d+)\s+opus\/48000/i);
+        if (m) { opusPt = m[1]; break; }
+      }
+      if (!opusPt) return sdp;
+
+      const fmtpPrefix = `a=fmtp:${opusPt} `;
+      let foundFmtp = false;
+      const out = lines.map(line => {
+        if (line.startsWith(fmtpPrefix)) {
+          foundFmtp = true;
+          let cleaned = line
+            .replace(/;?\s*maxaveragebitrate=\d+/gi, '')
+            .replace(/;?\s*stereo=\d+/gi, '')
+            .replace(/;?\s*sprop-stereo=\d+/gi, '')
+            .replace(/;?\s*usedtx=\d+/gi, '');
+          return `${cleaned};maxaveragebitrate=${bps};stereo=1;sprop-stereo=1;usedtx=0`;
+        }
+        return line;
+      });
+
+      if (!foundFmtp) {
+        const idx = out.findIndex(l => l.startsWith(`a=rtpmap:${opusPt} `));
+        if (idx !== -1) {
+          out.splice(idx + 1, 0, `${fmtpPrefix}minptime=10;useinbandfec=1;maxaveragebitrate=${bps};stereo=1;sprop-stereo=1;usedtx=0`);
+        }
+      }
+      return out.join('\r\n');
+    }
+
+    /* =========================================================================
+       TRANSMITTER: INSTANT LIVE, PEER LIFECYCLE & LIVE BITRATE CONTROL
        ========================================================================= */
     function generateRoomId() {
       const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -1091,12 +1289,11 @@
       app.tx.roomId = roomId;
 
       const savedCfg = loadTxConfig();
-      if (savedCfg && savedCfg.bitrate) {
-        app.tx.bitrate = savedCfg.bitrate;
-        document.getElementById('txQuality').value = String(savedCfg.bitrate);
+      if (savedCfg && savedCfg.videoBitrate) {
+        app.tx.videoBitrate = savedCfg.videoBitrate;
+        document.getElementById('txQuality').value = String(savedCfg.videoBitrate);
       }
 
-      // Cleanly destroy Peer on page unload to prevent PeerJS unavailable-id ghost locks
       const destroyPeerCleanly = () => {
         if (app.tx.peer) {
           app.tx.viewers.forEach(v => {
@@ -1130,14 +1327,13 @@
     function setTxSignalReady(ready) {
       app.tx.signalReady = ready;
       const pill = document.getElementById('txSignalPill');
-      const copyBtn = document.getElementById('btnCopyUrl');
-      copyBtn.disabled = !ready;
+      document.getElementById('btnCopyUrl').disabled = !ready;
       if (ready) {
         pill.className = 'pill pill-green';
         pill.innerHTML = '<span class="dot"></span> SIGNAL READY';
       } else {
         pill.className = 'pill';
-        pill.innerHTML = '<span class="dot pulse"></span> SIGNALLING...';
+        pill.innerHTML = '<span class="dot pulse"></span> SIGNALLING';
       }
     }
 
@@ -1164,8 +1360,7 @@
         updateTxHeader();
 
         conn.on('open', () => {
-          conn.send({ type: 'MANIFEST', streams: getManifestPayload() });
-          // Stagger multiple calls by 200ms to avoid mobile SDP/ICE collisions
+          conn.send({ type: 'STREAM_LIST', streams: getStreamListPayload() });
           app.tx.feeds.forEach((feed, idx) => {
             if (!feed.revoked) {
               setTimeout(() => callViewerWithFeed(vid, feed), idx * 200);
@@ -1184,6 +1379,8 @@
               if (oldCall) { try { oldCall.close(); } catch {} }
               callViewerWithFeed(vid, feed);
             }
+          } else if (msg.type === 'SET_AUDIO_BITRATE' && msg.streamId) {
+            setTxFeedAudioBitrate(msg.streamId, msg.audioBitrate, true);
           }
         });
 
@@ -1276,6 +1473,7 @@
         await refreshTxDevices();
 
         const vTrack = stream.getVideoTracks()[0];
+        if (vTrack && 'contentHint' in vTrack) vTrack.contentHint = 'motion';
         const settings = vTrack?.getSettings() || {};
         const facing = settings.facingMode || (sourceValue === 'facing:user' ? 'user' : 'environment');
 
@@ -1289,7 +1487,8 @@
           facing,
           muted: Boolean(preset?.muted),
           blackout: false,
-          revoked: false
+          revoked: false,
+          audioBitrate: clampAudioBps(preset?.audioBitrate || MAX_AUDIO_BPS)
         });
       } catch (err) {
         if (err.name === 'NotReadableError' || err.name === 'AbortError') {
@@ -1303,12 +1502,14 @@
     async function addScreenFeed() {
       try {
         const stream = await navigator.mediaDevices.getDisplayMedia({
-          video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+          video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, max: 60 } },
           audio: true
         });
+        const vTrack = stream.getVideoTracks()[0];
+        if (vTrack && 'contentHint' in vTrack) vTrack.contentHint = 'motion';
         const idx = app.tx.feeds.filter(f => f.kind === 'screen').length + 1;
         const streamId = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-        stream.getVideoTracks()[0].addEventListener('ended', () => removeTxFeed(streamId));
+        vTrack.addEventListener('ended', () => removeTxFeed(streamId));
 
         registerTxFeed({
           streamId,
@@ -1319,7 +1520,8 @@
           facing: '',
           muted: false,
           blackout: false,
-          revoked: false
+          revoked: false,
+          audioBitrate: MAX_AUDIO_BPS
         });
       } catch {}
     }
@@ -1331,15 +1533,25 @@
           || app.tx.devices.audio.find(d => d.deviceId && !usedMicIds.has(d.deviceId))?.deviceId
           || undefined;
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: false,
-          audio: {
-            deviceId: nextMic ? { ideal: nextMic } : undefined,
-            echoCancellation: false,
-            noiseSuppression: false,
-            autoGainControl: false
-          }
-        });
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: false,
+            audio: {
+              deviceId: nextMic ? { ideal: nextMic } : undefined,
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+              channelCount: { ideal: 2 },
+              sampleRate: { ideal: 48000 }
+            }
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: false,
+            audio: nextMic ? { deviceId: nextMic } : true
+          });
+        }
         await refreshTxDevices();
 
         const idx = app.tx.feeds.filter(f => f.kind === 'mic').length + 1;
@@ -1353,7 +1565,8 @@
           facing: '',
           muted: Boolean(preset?.muted),
           blackout: false,
-          revoked: false
+          revoked: false,
+          audioBitrate: clampAudioBps(preset?.audioBitrate || MAX_AUDIO_BPS)
         });
       } catch {
         showToast('MICROPHONE ACCESS FAILED');
@@ -1389,8 +1602,7 @@
       updateTxHeader();
       saveTxConfig();
 
-      // Immediately transmit to all connected viewers
-      broadcastManifest();
+      broadcastStreamList();
       app.tx.viewers.forEach((_, vid) => callViewerWithFeed(vid, feed));
     }
 
@@ -1413,7 +1625,7 @@
       app.tx.feeds.splice(idx, 1);
       updateTxHeader();
       saveTxConfig();
-      broadcastManifest();
+      broadcastStreamList();
     }
 
     function updateTxHeader() {
@@ -1440,6 +1652,11 @@
 
       const isMic = feed.kind === 'mic';
       const isCam = feed.kind === 'camera';
+      const hasAudio = feed.stream.getAudioTracks().length > 0;
+
+      const audioBpsOpts = AUDIO_BITRATES.map(bps =>
+        `<option value="${bps}" ${feed.audioBitrate === bps ? 'selected' : ''}>${bps / 1000} kbps</option>`
+      ).join('');
 
       tile.innerHTML = `
         <div class="tx-tile-head">
@@ -1450,6 +1667,7 @@
             <span class="dot pulse" style="color:var(--accent-red);"></span>
             <input class="feed-name-input" value="${feed.label}" aria-label="Feed label" />
           </div>
+          <span class="tx-telemetry" id="tx-tel-${feed.streamId}">${isMic ? 'AUDIO 48kHz' : '--p · -- FPS'}</span>
           <button class="btn btn-icon-xs" title="Remove feed" onclick="removeTxFeed('${feed.streamId}')">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
@@ -1464,15 +1682,19 @@
                  <button class="btn btn-red btn-xs" onclick="reconnectCameraFeed('${feed.streamId}')">RECONNECT CAM</button>
                </div>`}
         </div>
-        <div class="tx-vu-bar"><div class="tx-vu-fill" id="tx-vu-${feed.streamId}"></div></div>
+        <div class="vu-bar"><div class="vu-fill" id="tx-vu-${feed.streamId}"></div></div>
         <div class="tx-tile-foot">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0;">
             ${isCam ? `<button class="btn btn-xs" title="Flip Front/Back" onclick="flipCameraFeed('${feed.streamId}')">FLIP</button>` : ''}
-            ${feed.kind !== 'screen' ? `<select class="select tx-dev-select" onchange="switchTxDevice('${feed.streamId}', this.value)"></select>` : `<span class="tx-telemetry">DISPLAY CAPTURE</span>`}
-            ${feed.stream.getAudioTracks().length > 0 ? `<button class="btn btn-xs ${feed.muted ? 'btn-red' : ''}" id="tx-mute-${feed.streamId}" onclick="toggleTxMute('${feed.streamId}')">${feed.muted ? 'MUTED' : 'MIC'}</button>` : ''}
+            ${feed.kind !== 'screen' ? `<select class="select select-xs tx-dev-select" onchange="switchTxDevice('${feed.streamId}', this.value)"></select>` : `<span class="tag">DISPLAY</span>`}
+            ${hasAudio ? `<button class="btn btn-xs ${feed.muted ? 'btn-red' : ''}" id="tx-mute-${feed.streamId}" onclick="toggleTxMute('${feed.streamId}')">${feed.muted ? 'MUTED' : 'MIC'}</button>` : ''}
             ${!isMic ? `<button class="btn btn-xs" id="tx-blk-${feed.streamId}" onclick="toggleTxBlackout('${feed.streamId}')">PAUSE</button>` : ''}
           </div>
-          <span class="tx-telemetry" id="tx-tel-${feed.streamId}">${isMic ? 'AUDIO 48kHz' : '--x--'}</span>
+          ${hasAudio ? `
+            <select class="select select-xs" id="tx-abps-${feed.streamId}" title="Audio Bitrate (Max 128 kbps)" onchange="setTxFeedAudioBitrate('${feed.streamId}', this.value)">
+              ${audioBpsOpts}
+            </select>
+          ` : ''}
         </div>
       `;
 
@@ -1491,16 +1713,8 @@
         video.autoplay = true;
         video.muted = true;
         video.srcObject = feed.stream;
-        feed.statsTimer = setInterval(() => {
-          const t = feed.stream.getVideoTracks()[0];
-          const el = document.getElementById('tx-tel-' + feed.streamId);
-          if (t && el) {
-            const s = t.getSettings();
-            if (s.width && s.height) {
-              el.textContent = `${s.width}x${s.height} · ${Math.round(s.frameRate || 30)}fps`;
-            }
-          }
-        }, 1000);
+        feed.videoEl = video;
+        attachFpsMonitor(video, feed, 'tx-tel-' + feed.streamId);
       } else {
         feed.waveCanvas = tile.querySelector('canvas');
       }
@@ -1580,7 +1794,6 @@
 
       const isCam = feed.kind === 'camera';
       try {
-        // CRITICAL MOBILE FIX: Stop old hardware track BEFORE acquiring new camera & wait 120ms
         feed._intentionalStop = true;
         const oldTracks = isCam ? feed.stream.getVideoTracks() : feed.stream.getAudioTracks();
         oldTracks.forEach(t => {
@@ -1593,14 +1806,19 @@
         if (isCam) {
           newStream = await acquireCameraStream(newSourceValue, false);
         } else {
-          newStream = await navigator.mediaDevices.getUserMedia({
-            video: false,
-            audio: { deviceId: { ideal: newSourceValue }, echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-          });
+          try {
+            newStream = await navigator.mediaDevices.getUserMedia({
+              video: false,
+              audio: { deviceId: { ideal: newSourceValue }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } }
+            });
+          } catch {
+            newStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: { deviceId: newSourceValue } });
+          }
         }
 
         const newTrack = isCam ? newStream.getVideoTracks()[0] : newStream.getAudioTracks()[0];
         if (!newTrack) throw new Error('No track acquired');
+        if (isCam && 'contentHint' in newTrack) newTrack.contentHint = 'motion';
         if (!isCam && feed.muted) newTrack.enabled = false;
         if (isCam && feed.blackout) newTrack.enabled = false;
 
@@ -1615,10 +1833,9 @@
           bindCameraTrackEnded(feed);
           const ov = feed.el?.querySelector('.revoked-overlay');
           if (ov) ov.classList.add('hidden');
-          const video = feed.el?.querySelector('video');
-          if (video) {
-            video.srcObject = null;
-            video.srcObject = feed.stream;
+          if (feed.videoEl) {
+            feed.videoEl.srcObject = null;
+            feed.videoEl.srcObject = feed.stream;
           }
           await refreshTxDevices();
         } else {
@@ -1628,7 +1845,6 @@
           feed.analyser = analyser;
         }
 
-        // Seamlessly replaceTrack on all connected viewers, falling back to clean re-call if needed
         for (const [vid, viewer] of app.tx.viewers.entries()) {
           const call = viewer.calls.get(streamId);
           let replaced = false;
@@ -1654,9 +1870,30 @@
         if (err.name === 'NotReadableError' || err.name === 'AbortError') {
           showSingleCamNotice();
         } else {
-          showToast('CAMERA SWITCH FAILED');
+          showToast('DEVICE SWITCH FAILED');
         }
       }
+    }
+
+    function setTxFeedAudioBitrate(streamId, bpsVal, fromRemote = false) {
+      const feed = app.tx.feeds.find(f => f.streamId === streamId);
+      if (!feed) return;
+      const bps = clampAudioBps(bpsVal);
+      feed.audioBitrate = bps;
+
+      const sel = document.getElementById('tx-abps-' + streamId);
+      if (sel) sel.value = String(bps);
+
+      app.tx.viewers.forEach(v => {
+        const call = v.calls.get(streamId);
+        if (call && call.peerConnection && (call.peerConnection.iceConnectionState === 'connected' || call.peerConnection.iceConnectionState === 'completed')) {
+          applyAudioSenderBitrate(call.peerConnection, bps);
+        }
+      });
+
+      saveTxConfig();
+      broadcastStreamList();
+      if (fromRemote) showToast(`${feed.label} AUDIO SET TO ${bps / 1000} KBPS`, true, 1600);
     }
 
     function toggleTxMute(streamId) {
@@ -1686,18 +1923,19 @@
       if (mask) mask.classList.toggle('hidden', !feed.blackout);
     }
 
-    function getManifestPayload() {
+    function getStreamListPayload() {
       return app.tx.feeds.map(f => ({
         streamId: f.streamId,
         label: f.label,
         kind: f.kind,
         hasVideo: f.stream.getVideoTracks().length > 0,
-        hasAudio: f.stream.getAudioTracks().length > 0
+        hasAudio: f.stream.getAudioTracks().length > 0,
+        audioBitrate: f.audioBitrate
       }));
     }
 
-    function broadcastManifest() {
-      const msg = { type: 'MANIFEST', streams: getManifestPayload() };
+    function broadcastStreamList() {
+      const msg = { type: 'STREAM_LIST', streams: getStreamListPayload() };
       app.tx.viewers.forEach(v => { if (v.conn && v.conn.open) v.conn.send(msg); });
     }
 
@@ -1710,53 +1948,70 @@
       const viewer = app.tx.viewers.get(viewerId);
       if (!viewer || !app.tx.peer || !app.tx.signalReady) return;
       const call = app.tx.peer.call(viewerId, feed.stream, {
+        sdpTransform: (sdp) => transformSdpOpusBitrate(sdp, feed.audioBitrate),
         metadata: {
           streamId: feed.streamId,
           label: feed.label,
           kind: feed.kind,
           hasVideo: feed.stream.getVideoTracks().length > 0,
-          hasAudio: feed.stream.getAudioTracks().length > 0
+          hasAudio: feed.stream.getAudioTracks().length > 0,
+          audioBitrate: feed.audioBitrate
         }
       });
       if (!call) return;
       viewer.calls.set(feed.streamId, call);
 
-      // CRITICAL WEBRTC FIX: Wait until ICE is connected/completed before applying bitrate & contentHint
       const pc = call.peerConnection;
       if (pc) {
         const applyWhenConnected = () => {
           if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
-            applyBitrateAndHint(pc, app.tx.bitrate, feed.kind);
+            applyVideoSenderParams(pc, app.tx.videoBitrate, feed.kind);
+            applyAudioSenderBitrate(pc, feed.audioBitrate);
           }
         };
         pc.addEventListener('iceconnectionstatechange', applyWhenConnected);
       }
     }
 
-    function onQualityChange() {
-      app.tx.bitrate = parseInt(document.getElementById('txQuality').value, 10);
+    function onVideoBitrateChange() {
+      app.tx.videoBitrate = parseInt(document.getElementById('txQuality').value, 10);
       app.tx.viewers.forEach(v => {
         v.calls.forEach((c, sid) => {
           const feed = app.tx.feeds.find(f => f.streamId === sid);
           if (c.peerConnection && (c.peerConnection.iceConnectionState === 'connected' || c.peerConnection.iceConnectionState === 'completed')) {
-            applyBitrateAndHint(c.peerConnection, app.tx.bitrate, feed?.kind || 'camera');
+            applyVideoSenderParams(c.peerConnection, app.tx.videoBitrate, feed?.kind || 'camera');
           }
         });
       });
       saveTxConfig();
     }
 
-    async function applyBitrateAndHint(pc, maxBitrate, kind) {
+    async function applyVideoSenderParams(pc, maxBitrate, kind) {
       try {
         for (const sender of pc.getSenders()) {
           if (sender.track && sender.track.kind === 'video') {
             if ('contentHint' in sender.track) {
-              sender.track.contentHint = kind === 'screen' ? 'detail' : 'motion';
+              sender.track.contentHint = 'motion';
             }
             const p = sender.getParameters();
             if (!p.encodings || !p.encodings.length) p.encodings = [{}];
             p.encodings[0].maxBitrate = maxBitrate;
+            p.encodings[0].maxFramerate = 60;
             p.degradationPreference = 'maintain-framerate';
+            await sender.setParameters(p);
+          }
+        }
+      } catch {}
+    }
+
+    async function applyAudioSenderBitrate(pc, audioBps) {
+      const bps = clampAudioBps(audioBps);
+      try {
+        for (const sender of pc.getSenders()) {
+          if (sender.track && sender.track.kind === 'audio') {
+            const p = sender.getParameters();
+            if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+            p.encodings[0].maxBitrate = bps;
             await sender.setParameters(p);
           }
         }
@@ -1765,10 +2020,17 @@
 
     function saveTxConfig() {
       const cfg = {
-        bitrate: app.tx.bitrate,
+        videoBitrate: app.tx.videoBitrate,
         feeds: app.tx.feeds
           .filter(f => f.kind === 'camera' || f.kind === 'mic')
-          .map(f => ({ streamId: f.streamId, label: f.label, kind: f.kind, sourceValue: f.sourceValue, muted: f.muted }))
+          .map(f => ({
+            streamId: f.streamId,
+            label: f.label,
+            kind: f.kind,
+            sourceValue: f.sourceValue,
+            muted: f.muted,
+            audioBitrate: f.audioBitrate
+          }))
       };
       localStorage.setItem(TX_CFG_KEY, JSON.stringify(cfg));
     }
@@ -1788,7 +2050,7 @@
     }
 
     /* =========================================================================
-       BUG FIX 2: RECEIVER SIGNALING, RETRY LOOP, HEARTBEAT & TRACK DEDUP
+       RECEIVER: SIGNALING, VIDEO-ONLY STAGE & DEDICATED AUDIO TAB
        ========================================================================= */
     function initReceiver(roomId) {
       loadRxSaved(roomId);
@@ -1797,13 +2059,17 @@
       window.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
         if (e.key === 'h' || e.key === 'H') toggleHideUI();
-        if (e.key === 'Escape' && document.body.classList.contains('ui-hidden')) toggleHideUI(false);
+        if (e.key === 'Escape') {
+          if (document.body.classList.contains('ui-hidden')) toggleHideUI(false);
+          else {
+            closeAudioDrawer();
+            closeRecordingsDrawer();
+          }
+        }
       });
 
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('.audio-dropdown-wrap')) {
-          document.getElementById('rxAudioDropdown').classList.add('hidden');
-        }
+      window.addEventListener('resize', () => {
+        app.rx.videoFeeds.forEach(f => applyVideoBoxTransform(f));
       });
 
       window.addEventListener('pagehide', () => {
@@ -1853,7 +2119,7 @@
 
       peer.on('open', () => {
         if (app.rx.peer !== peer) return;
-        setRxStage('DIAL HOST...');
+        setRxStage('DIALING HOST...');
 
         const conn = peer.connect(PEER_PREFIX + roomId, {
           reliable: true,
@@ -1861,7 +2127,6 @@
         });
         app.rx.conn = conn;
 
-        // 4.5s timeout if DataConnection never opens
         app.rx.dialTimeout = setTimeout(() => {
           if (!app.rx.connected) {
             setRxStage('RETRYING HOST...');
@@ -1872,9 +2137,8 @@
         conn.on('open', () => {
           if (app.rx.dialTimeout) { clearTimeout(app.rx.dialTimeout); app.rx.dialTimeout = null; }
           app.rx.connected = true;
-          setRxStage('HANDSHAKE...');
+          setRxStage('CONNECTED — WAITING FOR STREAMS');
 
-          // 10-second PING/PONG heartbeat to keep mobile WebRTC alive
           app.rx.pingTimer = setInterval(() => {
             if (conn.open) conn.send({ type: 'PING', ts: Date.now() });
           }, 10000);
@@ -1882,21 +2146,43 @@
 
         conn.on('data', (msg) => {
           if (!msg) return;
-          if (msg.type === 'MANIFEST') {
+          if (msg.type === 'STREAM_LIST') {
             app.rx.connected = true;
-            setRxStage('CONNECTED — WAITING FOR STREAMS');
-            const validIds = new Set((msg.streams || []).map(f => f.streamId));
-            Array.from(app.rx.feeds.keys()).forEach(id => {
-              if (!validIds.has(id)) removeRxFeed(id);
+            const list = msg.streams || [];
+            const validIds = new Set(list.map(f => f.streamId));
+
+            // Remove streams no longer active
+            Array.from(app.rx.videoFeeds.keys()).forEach(id => { if (!validIds.has(id)) removeRxStream(id); });
+            Array.from(app.rx.audioChannels.keys()).forEach(id => { if (!validIds.has(id)) removeRxStream(id); });
+
+            // Sync metadata (labels & audioBitrate)
+            list.forEach(item => {
+              const vf = app.rx.videoFeeds.get(item.streamId);
+              if (vf && vf.label !== item.label) {
+                vf.label = item.label;
+                const lbl = vf.el?.querySelector('.rx-label');
+                if (lbl) lbl.textContent = item.label;
+              }
+              const ac = app.rx.audioChannels.get(item.streamId);
+              if (ac) {
+                ac.label = item.label;
+                if (item.audioBitrate) ac.audioBitrate = clampAudioBps(item.audioBitrate);
+              }
             });
+
+            renderAudioMixer();
             updateRxStatus();
           } else if (msg.type === 'LABEL') {
-            const feed = app.rx.feeds.get(msg.streamId);
-            if (feed) {
-              feed.label = msg.label;
-              const lbl = feed.el?.querySelector('.rx-label');
+            const vf = app.rx.videoFeeds.get(msg.streamId);
+            if (vf) {
+              vf.label = msg.label;
+              const lbl = vf.el?.querySelector('.rx-label');
               if (lbl) lbl.textContent = msg.label;
-              renderAudioDropdown();
+            }
+            const ac = app.rx.audioChannels.get(msg.streamId);
+            if (ac) {
+              ac.label = msg.label;
+              renderAudioMixer();
             }
           }
         });
@@ -1923,10 +2209,9 @@
         const handleRemoteStream = (remoteStream) => {
           if (attached || !remoteStream) return;
           attached = true;
-          addRxFeed(call, remoteStream, { ...meta, streamId });
+          ingestRxStream(remoteStream, { ...meta, streamId });
         };
 
-        // Attach BOTH call.on('stream') AND peerConnection 'track' (deduplicated)
         call.on('stream', handleRemoteStream);
         if (call.peerConnection) {
           call.peerConnection.addEventListener('track', (ev) => {
@@ -1934,7 +2219,8 @@
             handleRemoteStream(s);
           });
           call.peerConnection.addEventListener('iceconnectionstatechange', () => {
-            if (call.peerConnection.iceConnectionState === 'failed') {
+            const st = call.peerConnection.iceConnectionState;
+            if (st === 'failed' || st === 'disconnected') {
               if (app.rx.conn && app.rx.conn.open) {
                 app.rx.conn.send({ type: 'RESEND_STREAM', streamId });
               }
@@ -1942,29 +2228,161 @@
           });
         }
 
-        call.on('close', () => removeRxFeed(streamId));
+        call.on('close', () => removeRxStream(streamId));
       });
 
       peer.on('error', (err) => {
         app.rx.connected = false;
-        if (err.type === 'peer-unavailable') {
-          setRxStage('HOST OFFLINE — RETRYING...');
-        } else {
-          setRxStage('SIGNAL ERROR — RETRYING...');
-        }
+        setRxStage(err.type === 'peer-unavailable' ? 'HOST OFFLINE — RETRYING...' : 'SIGNAL ERROR — RETRYING...');
         scheduleRxRetry();
+      });
+    }
+
+    function ingestRxStream(stream, meta) {
+      const streamId = meta.streamId;
+      const hasVideo = meta.hasVideo !== undefined ? meta.hasVideo : stream.getVideoTracks().length > 0;
+      const hasAudio = meta.hasAudio !== undefined ? meta.hasAudio : stream.getAudioTracks().length > 0;
+      const label = meta.label || ('FEED ' + (app.rx.videoFeeds.size + app.rx.audioChannels.size + 1));
+
+      // 1. Video Tile (ONLY if stream has video — audio-only NEVER placed on canvas!)
+      if (hasVideo) {
+        if (app.rx.videoFeeds.has(streamId)) {
+          const existing = app.rx.videoFeeds.get(streamId);
+          existing.stream = stream;
+          if (existing.videoEl) {
+            existing.videoEl.srcObject = stream;
+            existing.videoEl.play().catch(() => {});
+          }
+        } else {
+          const savedBox = app.rx.saved.boxes[streamId];
+          const vf = {
+            streamId,
+            label,
+            kind: meta.kind || 'camera',
+            stream,
+            el: null,
+            videoEl: null,
+            box: savedBox ? { ...savedBox } : { x: 2, y: 2, w: 48, h: 48, z: ++app.zTop },
+            fps: 0,
+            frameCount: 0,
+            lastFpsTs: performance.now(),
+            recorder: null,
+            chunks: [],
+            recStart: 0
+          };
+          app.rx.videoFeeds.set(streamId, vf);
+          renderRxVideoWindow(vf);
+          if (app.rx.layoutMode !== 'free' && !savedBox) {
+            applyRxPreset(app.rx.layoutMode, false);
+          }
+          if (app.rx.isRecordingAll) startVideoRecorder(vf);
+        }
+      }
+
+      // 2. Audio Channel (routed to hidden DOM <audio> + AUDIO MIXER tab)
+      if (hasAudio) {
+        const isAudioOnly = !hasVideo;
+        if (app.rx.audioChannels.has(streamId)) {
+          const ac = app.rx.audioChannels.get(streamId);
+          ac.stream = stream;
+          if (ac.audioEl) {
+            ac.audioEl.srcObject = stream;
+            ac.audioEl.play().catch(() => showAudioUnlockBanner());
+          }
+        } else {
+          const savedA = app.rx.saved.audio[streamId] || {};
+          const anyEnabled = Array.from(app.rx.audioChannels.values()).some(c => c.enabled);
+          const enabled = savedA.enabled !== undefined ? savedA.enabled : !anyEnabled;
+          const volume = savedA.volume !== undefined ? savedA.volume : 100;
+          const wavRecord = isAudioOnly ? true : Boolean(savedA.wavRecord);
+
+          const audioEl = document.createElement('audio');
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          audioEl.muted = !enabled;
+          audioEl.volume = volume / 100;
+          audioEl.srcObject = stream;
+          document.getElementById('rxAudioSinkHost').appendChild(audioEl);
+
+          const p = audioEl.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => showAudioUnlockBanner());
+          }
+
+          const { ctx, analyser } = createAnalyser(stream);
+          const ac = {
+            streamId,
+            label,
+            kind: meta.kind || (isAudioOnly ? 'mic' : 'camera'),
+            isAudioOnly,
+            stream,
+            audioEl,
+            enabled,
+            volume,
+            audioBitrate: clampAudioBps(meta.audioBitrate || MAX_AUDIO_BPS),
+            wavRecord,
+            audioCtx: ctx,
+            analyser,
+            wavRecorder: null,
+            recStart: 0
+          };
+          app.rx.audioChannels.set(streamId, ac);
+          if (app.rx.isRecordingAll && ac.wavRecord) startWavChannelRecorder(ac);
+        }
+      }
+
+      renderAudioMixer();
+      updateRxStatus();
+    }
+
+    function removeRxStream(streamId) {
+      const vf = app.rx.videoFeeds.get(streamId);
+      if (vf) {
+        if (vf.recorder && vf.recorder.state !== 'inactive') vf.recorder.stop();
+        if (vf.statsTimer) clearInterval(vf.statsTimer);
+        if (vf.el) vf.el.remove();
+        app.rx.videoFeeds.delete(streamId);
+      }
+
+      const ac = app.rx.audioChannels.get(streamId);
+      if (ac) {
+        if (ac.wavRecorder) ac.wavRecorder.stop();
+        if (ac.audioCtx) ac.audioCtx.close().catch(() => {});
+        if (ac.audioEl) { ac.audioEl.srcObject = null; ac.audioEl.remove(); }
+        app.rx.audioChannels.delete(streamId);
+      }
+
+      renderAudioMixer();
+      updateRxStatus();
+    }
+
+    function showAudioUnlockBanner() {
+      document.getElementById('rxAudioUnlockBar').classList.remove('hidden');
+    }
+
+    function unlockAllRxAudio() {
+      document.getElementById('rxAudioUnlockBar').classList.add('hidden');
+      app.rx.audioChannels.forEach(ac => {
+        if (ac.audioCtx && ac.audioCtx.state === 'suspended') ac.audioCtx.resume();
+        if (ac.audioEl) {
+          ac.audioEl.muted = !ac.enabled;
+          ac.audioEl.volume = ac.volume / 100;
+          ac.audioEl.play().catch(() => {});
+        }
       });
     }
 
     function updateRxStatus() {
       const pill = document.getElementById('rxStatusPill');
-      const count = app.rx.feeds.size;
+      const vCount = app.rx.videoFeeds.size;
+      const aCount = app.rx.audioChannels.size;
+      const total = Math.max(vCount, aCount);
       const empty = document.getElementById('rxEmpty');
       const emptyTxt = document.getElementById('rxEmptyText');
 
-      if (count > 0) {
+      if (vCount > 0 || aCount > 0) {
         pill.className = 'pill pill-live';
-        pill.innerHTML = `<span class="dot pulse"></span> LIVE · ${count} ${count === 1 ? 'STREAM' : 'STREAMS'}`;
+        pill.innerHTML = `<span class="dot pulse"></span> LIVE · ${vCount} VID · ${aCount} AUD`;
       } else if (app.rx.connected) {
         pill.className = 'pill pill-green';
         pill.innerHTML = `<span class="dot"></span> ${app.rx.stage}`;
@@ -1975,131 +2393,38 @@
         emptyTxt.textContent = app.rx.stage;
       }
 
-      empty.classList.toggle('hidden', count > 0);
-      document.getElementById('btnRec').disabled = count === 0;
-    }
-
-    function addRxFeed(call, stream, meta) {
-      const streamId = meta.streamId;
-      if (app.rx.feeds.has(streamId)) {
-        // Update stream if renegotiated
-        const existing = app.rx.feeds.get(streamId);
-        existing.stream = stream;
-        if (existing.mediaEl) {
-          existing.mediaEl.srcObject = stream;
-          tryPlayMedia(existing);
-        }
-        return;
+      if (vCount === 0 && aCount > 0) {
+        empty.classList.remove('hidden');
+        emptyTxt.textContent = `AUDIO ONLY (${aCount} CH) — OPEN AUDIO TAB`;
+      } else {
+        empty.classList.toggle('hidden', vCount > 0);
       }
 
-      const hasVideo = meta.hasVideo !== undefined ? meta.hasVideo : stream.getVideoTracks().length > 0;
-      const hasAudio = meta.hasAudio !== undefined ? meta.hasAudio : stream.getAudioTracks().length > 0;
-      const label = meta.label || ('FEED ' + (app.rx.feeds.size + 1));
-
-      const savedAudio = app.rx.saved.audio[streamId];
-      const anyAudioOn = Array.from(app.rx.feeds.values()).some(f => f.audioOn);
-      const audioOn = hasAudio ? (savedAudio !== undefined ? savedAudio : !anyAudioOn) : false;
-
-      const feed = {
-        streamId,
-        label,
-        kind: meta.kind || (hasVideo ? 'camera' : 'mic'),
-        hasVideo,
-        hasAudio,
-        stream,
-        audioOn,
-        el: null,
-        mediaEl: null,
-        audioCtx: null,
-        analyser: null,
-        statsTimer: null,
-        recorder: null,
-        chunks: [],
-        recStart: 0
-      };
-
-      if (hasAudio) {
-        const { ctx, analyser } = createAnalyser(stream);
-        feed.audioCtx = ctx;
-        feed.analyser = analyser;
-      }
-
-      app.rx.feeds.set(streamId, feed);
-      renderRxWindow(feed);
-
-      if (app.rx.layoutMode !== 'free' && !app.rx.saved.boxes[streamId]) {
-        applyRxPreset(app.rx.layoutMode, false);
-      }
-
-      if (app.rx.isRecordingAll) startFeedRecorder(feed);
-
-      renderAudioDropdown();
-      updateRxStatus();
+      document.getElementById('btnRec').disabled = total === 0;
     }
 
-    function removeRxFeed(streamId) {
-      const feed = app.rx.feeds.get(streamId);
-      if (!feed) return;
-      if (feed.recorder && feed.recorder.state !== 'inactive') feed.recorder.stop();
-      if (feed.statsTimer) clearInterval(feed.statsTimer);
-      if (feed.audioCtx) feed.audioCtx.close().catch(() => {});
-      if (feed.el) feed.el.remove();
-      app.rx.feeds.delete(streamId);
-      renderAudioDropdown();
-      updateRxStatus();
-    }
-
-    function renderRxWindow(feed) {
+    /* Video-Only Window Rendering (GPU translate3d, permanently muted) */
+    function renderRxVideoWindow(vf) {
       const canvas = document.getElementById('rxCanvas');
       const win = document.createElement('div');
-      win.className = 'rx-win' + (feed.hasVideo ? '' : ' audio-only');
-      win.dataset.streamId = feed.streamId;
-
-      const savedBox = app.rx.saved.boxes[feed.streamId];
-      if (savedBox) {
-        win.style.left = savedBox.x + '%';
-        win.style.top = savedBox.y + '%';
-        win.style.width = savedBox.w + '%';
-        win.style.height = savedBox.h + '%';
-        win.style.zIndex = savedBox.z || ++app.zTop;
-      } else if (!feed.hasVideo) {
-        win.style.left = '2%';
-        win.style.top = '82%';
-        win.style.width = '22%';
-        win.style.height = '14%';
-        win.style.zIndex = ++app.zTop;
-      } else {
-        win.style.left = '4%';
-        win.style.top = '4%';
-        win.style.width = '46%';
-        win.style.height = '46%';
-        win.style.zIndex = ++app.zTop;
-      }
+      win.className = 'rx-win';
+      win.dataset.streamId = vf.streamId;
 
       win.innerHTML = `
         <div class="rx-win-head">
           <div class="rx-win-head-left">
             <span class="dot" style="color:var(--accent-red);"></span>
-            <span class="rx-label">${feed.label}</span>
-            <span class="rx-res" id="rx-res-${feed.streamId}">${feed.hasVideo ? '--x--' : 'AUDIO'}</span>
+            <span class="rx-label">${vf.label}</span>
           </div>
           <div class="rx-win-head-right">
-            ${feed.hasAudio ? `
-              <label class="chk-label" title="Toggle Audio">
-                <input type="checkbox" class="chk" id="rx-chk-${feed.streamId}" ${feed.audioOn ? 'checked' : ''} onchange="setRxAudio('${feed.streamId}', this.checked)" />
-                AUDIO
-              </label>
-            ` : ''}
-            <button class="btn btn-xs" id="rx-rec-${feed.streamId}" onclick="toggleSingleFeedRec('${feed.streamId}')">REC</button>
+            <span class="rx-res" id="rx-res-${vf.streamId}">--p · -- FPS</span>
           </div>
         </div>
         <div class="rx-win-body">
-          ${feed.hasVideo
-            ? `<video></video>
-               <div class="tap-play-overlay hidden" onclick="unlockFeedPlayback('${feed.streamId}')">
-                 <button class="btn btn-red">TAP TO PLAY</button>
-               </div>`
-            : `<audio></audio><div class="tx-vu-bar" style="height:6px;"><div class="tx-vu-fill" id="rx-vu-${feed.streamId}"></div></div>`}
+          <video autoplay muted playsinline></video>
+          <div class="tap-play-overlay hidden" onclick="unlockVideoPlayback('${vf.streamId}')">
+            <button class="btn btn-red">TAP TO PLAY</button>
+          </div>
         </div>
         <div class="rh rh-n" data-dir="n"></div>
         <div class="rh rh-s" data-dir="s"></div>
@@ -2111,121 +2436,78 @@
         <div class="rh rh-se" data-dir="se"></div>
       `;
 
-      const media = win.querySelector(feed.hasVideo ? 'video' : 'audio');
-      // Force properties BEFORE assigning srcObject
-      media.playsInline = true;
-      media.autoplay = true;
-      media.muted = !feed.audioOn;
-      media.srcObject = feed.stream;
+      const video = win.querySelector('video');
+      video.playsInline = true;
+      video.autoplay = true;
+      video.muted = true; // PERMANENTLY MUTED (audio handled exclusively by AUDIO tab)
+      video.srcObject = vf.stream;
 
       canvas.appendChild(win);
-      feed.el = win;
-      feed.mediaEl = media;
-      tryPlayMedia(feed);
+      vf.el = win;
+      vf.videoEl = video;
+      applyVideoBoxTransform(vf);
 
-      if (feed.hasVideo) {
-        feed.statsTimer = setInterval(() => {
-          const el = document.getElementById('rx-res-' + feed.streamId);
-          if (el && media.videoWidth > 0) {
-            el.textContent = `${media.videoWidth}x${media.videoHeight}`;
-          }
-        }, 1000);
-      }
-
-      bindWindowDragResize(win, feed);
-    }
-
-    function tryPlayMedia(feed) {
-      if (!feed.mediaEl) return;
-      const p = feed.mediaEl.play();
+      const p = video.play();
       if (p && typeof p.catch === 'function') {
         p.catch(() => {
-          const ov = feed.el?.querySelector('.tap-play-overlay');
+          const ov = win.querySelector('.tap-play-overlay');
           if (ov) ov.classList.remove('hidden');
         });
       }
+
+      attachFpsMonitor(video, vf, 'rx-res-' + vf.streamId);
+      bindWindowDragResize(win, vf);
     }
 
-    function unlockFeedPlayback(streamId) {
-      app.rx.feeds.forEach(feed => {
-        if (feed.audioCtx && feed.audioCtx.state === 'suspended') feed.audioCtx.resume();
-        if (feed.mediaEl) {
-          feed.mediaEl.muted = !feed.audioOn;
-          feed.mediaEl.play().catch(() => {});
-        }
-        const ov = feed.el?.querySelector('.tap-play-overlay');
+    function unlockVideoPlayback(streamId) {
+      const vf = app.rx.videoFeeds.get(streamId);
+      if (vf && vf.videoEl) {
+        vf.videoEl.muted = true;
+        vf.videoEl.play().catch(() => {});
+        const ov = vf.el?.querySelector('.tap-play-overlay');
         if (ov) ov.classList.add('hidden');
+      }
+      unlockAllRxAudio();
+    }
+
+    function applyVideoBoxTransform(vf) {
+      if (!vf.el) return;
+      const canvas = document.getElementById('rxCanvas');
+      const cw = canvas.clientWidth || window.innerWidth;
+      const ch = canvas.clientHeight || (window.innerHeight - 44);
+      const px = (vf.box.x / 100) * cw;
+      const py = (vf.box.y / 100) * ch;
+      vf.el.style.width = vf.box.w.toFixed(3) + '%';
+      vf.el.style.height = vf.box.h.toFixed(3) + '%';
+      vf.el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      vf.el.style.zIndex = vf.box.z || 20;
+    }
+
+    function bindWindowDragResize(win, vf) {
+      win.addEventListener('pointerdown', () => {
+        vf.box.z = ++app.zTop;
+        win.style.zIndex = vf.box.z;
       });
-    }
-
-    function toggleAudioDropdown(e) {
-      e.stopPropagation();
-      const dd = document.getElementById('rxAudioDropdown');
-      const btn = document.getElementById('btnAudioMenu');
-      const rect = btn.getBoundingClientRect();
-      dd.style.left = Math.min(window.innerWidth - 230, Math.max(8, rect.left)) + 'px';
-      dd.classList.toggle('hidden');
-    }
-
-    function renderAudioDropdown() {
-      const dd = document.getElementById('rxAudioDropdown');
-      const audioFeeds = Array.from(app.rx.feeds.values()).filter(f => f.hasAudio);
-      const activeCount = audioFeeds.filter(f => f.audioOn).length;
-      document.getElementById('rxAudioActiveCount').textContent = activeCount;
-
-      if (audioFeeds.length === 0) {
-        dd.innerHTML = '<div style="padding:6px; color:var(--ink-muted); font-size:11px;">NO AUDIO STREAMS</div>';
-        return;
-      }
-
-      dd.innerHTML = audioFeeds.map(f => `
-        <div class="audio-dd-item">
-          <label class="chk-label" style="width:100%;">
-            <input type="checkbox" class="chk" ${f.audioOn ? 'checked' : ''} onchange="setRxAudio('${f.streamId}', this.checked)" />
-            <span>${f.label}</span>
-          </label>
-        </div>
-      `).join('');
-    }
-
-    function setRxAudio(streamId, enabled) {
-      const feed = app.rx.feeds.get(streamId);
-      if (!feed) return;
-      feed.audioOn = enabled;
-      if (feed.mediaEl) {
-        feed.mediaEl.muted = !enabled;
-        if (enabled) tryPlayMedia(feed);
-      }
-      const tileChk = document.getElementById('rx-chk-' + streamId);
-      if (tileChk) tileChk.checked = enabled;
-      renderAudioDropdown();
-      saveRxState();
-    }
-
-    /* Freeform Drag & 8-Direction Resize */
-    function bindWindowDragResize(win, feed) {
-      win.addEventListener('pointerdown', () => { win.style.zIndex = ++app.zTop; });
 
       const startDrag = (e) => {
-        if (e.target.closest('input, label, button, .rh, .tap-play-overlay')) return;
+        if (e.target.closest('button, .rh, .tap-play-overlay')) return;
         e.preventDefault();
         const canvas = document.getElementById('rxCanvas');
         const cw = canvas.clientWidth;
         const ch = canvas.clientHeight;
-        const rect = win.getBoundingClientRect();
-        const crect = canvas.getBoundingClientRect();
         const startX = e.clientX;
         const startY = e.clientY;
-        const origL = rect.left - crect.left;
-        const origT = rect.top - crect.top;
-        const w = rect.width;
-        const h = rect.height;
+        const origL = (vf.box.x / 100) * cw;
+        const origT = (vf.box.y / 100) * ch;
+        const w = (vf.box.w / 100) * cw;
+        const h = (vf.box.h / 100) * ch;
 
         const onMove = (ev) => {
           const nl = Math.max(0, Math.min(cw - w, origL + (ev.clientX - startX)));
           const nt = Math.max(0, Math.min(ch - h, origT + (ev.clientY - startY)));
-          win.style.left = ((nl / cw) * 100).toFixed(3) + '%';
-          win.style.top = ((nt / ch) * 100).toFixed(3) + '%';
+          vf.box.x = (nl / cw) * 100;
+          vf.box.y = (nt / ch) * 100;
+          win.style.transform = `translate3d(${nl.toFixed(1)}px, ${nt.toFixed(1)}px, 0)`;
         };
         const onUp = () => {
           window.removeEventListener('pointermove', onMove);
@@ -2248,16 +2530,14 @@
           const canvas = document.getElementById('rxCanvas');
           const cw = canvas.clientWidth;
           const ch = canvas.clientHeight;
-          const rect = win.getBoundingClientRect();
-          const crect = canvas.getBoundingClientRect();
           const startX = e.clientX;
           const startY = e.clientY;
-          const oL = rect.left - crect.left;
-          const oT = rect.top - crect.top;
-          const oW = rect.width;
-          const oH = rect.height;
+          const oL = (vf.box.x / 100) * cw;
+          const oT = (vf.box.y / 100) * ch;
+          const oW = (vf.box.w / 100) * cw;
+          const oH = (vf.box.h / 100) * ch;
           const minW = 180;
-          const minH = feed.hasVideo ? 100 : 76;
+          const minH = 100;
 
           const onMove = (ev) => {
             const dx = ev.clientX - startX;
@@ -2277,10 +2557,13 @@
               nh = oH - clampedDy;
             }
 
-            win.style.left = ((nl / cw) * 100).toFixed(3) + '%';
-            win.style.top = ((nt / ch) * 100).toFixed(3) + '%';
-            win.style.width = ((nw / cw) * 100).toFixed(3) + '%';
-            win.style.height = ((nh / ch) * 100).toFixed(3) + '%';
+            vf.box.x = (nl / cw) * 100;
+            vf.box.y = (nt / ch) * 100;
+            vf.box.w = (nw / cw) * 100;
+            vf.box.h = (nh / ch) * 100;
+            win.style.width = vf.box.w.toFixed(3) + '%';
+            win.style.height = vf.box.h.toFixed(3) + '%';
+            win.style.transform = `translate3d(${nl.toFixed(1)}px, ${nt.toFixed(1)}px, 0)`;
           };
           const onUp = () => {
             window.removeEventListener('pointermove', onMove);
@@ -2305,7 +2588,7 @@
 
     function applyRxPreset(preset, save = true) {
       setRxLayoutMode(preset, false);
-      const vidFeeds = Array.from(app.rx.feeds.values()).filter(f => f.hasVideo && f.el);
+      const vidFeeds = Array.from(app.rx.videoFeeds.values());
       const n = vidFeeds.length;
       if (n === 0) return;
 
@@ -2315,46 +2598,157 @@
         const w = 100 / cols;
         const h = 100 / rows;
         vidFeeds.forEach((f, i) => {
-          f.el.style.left = ((i % cols) * w).toFixed(3) + '%';
-          f.el.style.top = (Math.floor(i / cols) * h).toFixed(3) + '%';
-          f.el.style.width = w.toFixed(3) + '%';
-          f.el.style.height = h.toFixed(3) + '%';
+          f.box.x = (i % cols) * w;
+          f.box.y = Math.floor(i / cols) * h;
+          f.box.w = w;
+          f.box.h = h;
+          applyVideoBoxTransform(f);
         });
       } else if (preset === 'focus') {
         if (n === 1) {
-          vidFeeds[0].el.style.left = '0%';
-          vidFeeds[0].el.style.top = '0%';
-          vidFeeds[0].el.style.width = '100%';
-          vidFeeds[0].el.style.height = '100%';
+          vidFeeds[0].box = { ...vidFeeds[0].box, x: 0, y: 0, w: 100, h: 100 };
+          applyVideoBoxTransform(vidFeeds[0]);
         } else {
-          vidFeeds[0].el.style.left = '0%';
-          vidFeeds[0].el.style.top = '0%';
-          vidFeeds[0].el.style.width = '70%';
-          vidFeeds[0].el.style.height = '100%';
+          vidFeeds[0].box = { ...vidFeeds[0].box, x: 0, y: 0, w: 70, h: 100 };
+          applyVideoBoxTransform(vidFeeds[0]);
           const sh = 100 / (n - 1);
           for (let i = 1; i < n; i++) {
-            vidFeeds[i].el.style.left = '70%';
-            vidFeeds[i].el.style.top = ((i - 1) * sh).toFixed(3) + '%';
-            vidFeeds[i].el.style.width = '30%';
-            vidFeeds[i].el.style.height = sh.toFixed(3) + '%';
+            vidFeeds[i].box = { ...vidFeeds[i].box, x: 70, y: (i - 1) * sh, w: 30, h: sh };
+            applyVideoBoxTransform(vidFeeds[i]);
           }
         }
       } else if (preset === 'side') {
         const w = 100 / n;
         vidFeeds.forEach((f, i) => {
-          f.el.style.left = (i * w).toFixed(3) + '%';
-          f.el.style.top = '0%';
-          f.el.style.width = w.toFixed(3) + '%';
-          f.el.style.height = '100%';
+          f.box.x = i * w;
+          f.box.y = 0;
+          f.box.w = w;
+          f.box.h = 100;
+          applyVideoBoxTransform(f);
         });
       }
       if (save) saveRxState();
     }
 
+    /* Dedicated AUDIO MIXER Drawer */
+    function openAudioDrawer() {
+      app.rx.audioDrawerOpen = true;
+      renderAudioMixer();
+      document.getElementById('audioDrawerBackdrop').classList.remove('hidden');
+      document.getElementById('btnAudioTab').classList.add('btn-active');
+    }
+
+    function closeAudioDrawer() {
+      app.rx.audioDrawerOpen = false;
+      document.getElementById('audioDrawerBackdrop').classList.add('hidden');
+      document.getElementById('btnAudioTab').classList.remove('btn-active');
+    }
+
+    function renderAudioMixer() {
+      const channels = Array.from(app.rx.audioChannels.values());
+      const activeCount = channels.filter(c => c.enabled).length;
+      document.getElementById('rxAudioSummary').textContent = `${activeCount}/${channels.length}`;
+      document.getElementById('rxAudioDot').style.color = activeCount > 0 ? 'var(--accent-green)' : 'var(--ink-muted)';
+      document.getElementById('audioDrawerCount').textContent = `${channels.length} CH`;
+
+      const list = document.getElementById('audioMixerList');
+      if (channels.length === 0) {
+        list.innerHTML = '<div style="text-align:center; color:var(--ink-muted); padding:28px 0;">NO AUDIO CHANNELS</div>';
+        return;
+      }
+
+      list.innerHTML = channels.map(ch => {
+        const bpsOpts = AUDIO_BITRATES.map(bps =>
+          `<option value="${bps}" ${ch.audioBitrate === bps ? 'selected' : ''}>${bps / 1000}k</option>`
+        ).join('');
+        return `
+          <div class="audio-strip">
+            <div class="audio-strip-top">
+              <label class="chk-label">
+                <input type="checkbox" class="chk" ${ch.enabled ? 'checked' : ''} onchange="setRxAudioEnabled('${ch.streamId}', this.checked)" />
+                <span>${ch.label}</span>
+              </label>
+              <span class="tag">${ch.isAudioOnly ? 'MIC' : 'VIDEO AUDIO'}</span>
+            </div>
+
+            <div class="audio-strip-mid">
+              <button class="btn btn-icon-xs" title="Quick Mute" onclick="setRxAudioEnabled('${ch.streamId}', ${!ch.enabled})">
+                ${ch.enabled
+                  ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`
+                  : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-red)" stroke-width="1.5"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`}
+              </button>
+              <input type="range" class="vol-slider" min="0" max="100" value="${ch.volume}" oninput="setRxAudioVolume('${ch.streamId}', this.value)" />
+              <span class="tabular" id="rx-vol-txt-${ch.streamId}" style="width:36px; text-align:right; font-size:11px;">${ch.volume}%</span>
+            </div>
+
+            <div class="vu-bar" style="height:4px;"><div class="vu-fill" id="rx-vu-${ch.streamId}"></div></div>
+
+            <div class="audio-strip-bot">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:10px; color:var(--ink-secondary);">QUALITY</span>
+                <select class="select select-xs" onchange="requestRxAudioBitrate('${ch.streamId}', this.value)">
+                  ${bpsOpts}
+                </select>
+              </div>
+              <label class="chk-label" title="${ch.isAudioOnly ? 'Always recorded as WAV' : 'Also record isolated WAV stem'}">
+                <input type="checkbox" class="chk" ${ch.wavRecord ? 'checked' : ''} ${ch.isAudioOnly ? 'disabled' : ''} onchange="setRxWavStem('${ch.streamId}', this.checked)" />
+                WAV REC
+              </label>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setRxAudioEnabled(streamId, enabled) {
+      const ch = app.rx.audioChannels.get(streamId);
+      if (!ch) return;
+      ch.enabled = Boolean(enabled);
+      if (ch.audioEl) {
+        ch.audioEl.muted = !ch.enabled;
+        if (ch.enabled) ch.audioEl.play().catch(() => showAudioUnlockBanner());
+      }
+      if (ch.audioCtx && ch.audioCtx.state === 'suspended') ch.audioCtx.resume();
+      renderAudioMixer();
+      saveRxState();
+    }
+
+    function setRxAudioVolume(streamId, vol) {
+      const ch = app.rx.audioChannels.get(streamId);
+      if (!ch) return;
+      const v = Math.max(0, Math.min(100, parseInt(vol, 10) || 0));
+      ch.volume = v;
+      if (ch.audioEl) ch.audioEl.volume = v / 100;
+      const txt = document.getElementById('rx-vol-txt-' + streamId);
+      if (txt) txt.textContent = v + '%';
+      saveRxState();
+    }
+
+    function requestRxAudioBitrate(streamId, bpsVal) {
+      const ch = app.rx.audioChannels.get(streamId);
+      if (!ch) return;
+      const bps = clampAudioBps(bpsVal);
+      ch.audioBitrate = bps;
+      if (app.rx.conn && app.rx.conn.open) {
+        app.rx.conn.send({ type: 'SET_AUDIO_BITRATE', streamId, audioBitrate: bps });
+      }
+    }
+
+    function setRxWavStem(streamId, enabled) {
+      const ch = app.rx.audioChannels.get(streamId);
+      if (!ch || ch.isAudioOnly) return;
+      ch.wavRecord = Boolean(enabled);
+      saveRxState();
+    }
+
     function toggleHideUI(forceState = null) {
       const hidden = forceState !== null ? forceState : !document.body.classList.contains('ui-hidden');
       document.body.classList.toggle('ui-hidden', hidden);
-      if (hidden) showToast('UI HIDDEN — PRESS H TO RESTORE', false, 1500);
+      if (hidden) {
+        closeAudioDrawer();
+        closeRecordingsDrawer();
+        showToast('UI HIDDEN — PRESS H TO RESTORE', false, 1500);
+      }
     }
 
     function loadRxSaved(roomId) {
@@ -2374,29 +2768,150 @@
     function saveRxState() {
       const boxes = { ...app.rx.saved.boxes };
       const audio = { ...app.rx.saved.audio };
-      app.rx.feeds.forEach(f => {
-        if (f.el) {
-          boxes[f.streamId] = {
-            x: parseFloat(f.el.style.left) || 0,
-            y: parseFloat(f.el.style.top) || 0,
-            w: parseFloat(f.el.style.width) || 46,
-            h: parseFloat(f.el.style.height) || 46,
-            z: parseInt(f.el.style.zIndex, 10) || 20
-          };
-        }
-        if (f.hasAudio) audio[f.streamId] = f.audioOn;
+      app.rx.videoFeeds.forEach(vf => { boxes[vf.streamId] = { ...vf.box }; });
+      app.rx.audioChannels.forEach(ch => {
+        audio[ch.streamId] = { enabled: ch.enabled, volume: ch.volume, wavRecord: ch.wavRecord };
       });
       app.rx.saved = { layoutMode: app.rx.layoutMode, boxes, audio };
       localStorage.setItem(RX_CFG_PREFIX + app.rx.roomId, JSON.stringify(app.rx.saved));
     }
 
     /* =========================================================================
-       INDEPENDENT PER-STREAM RECORDING & PURE-JS STORE-MODE ZIP
+       TRUE 16-BIT PCM .WAV RECORDER (AudioWorkletNode + ScriptProcessor Fallback)
        ========================================================================= */
-    function detectMime(audioOnly) {
-      const list = audioOnly
-        ? ['audio/webm;codecs=opus', 'audio/webm']
-        : ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const WAV_WORKLET_CODE = `
+      class PcmCaptureProcessor extends AudioWorkletProcessor {
+        process(inputs) {
+          const input = inputs[0];
+          if (input && input.length > 0) {
+            const ch0 = input[0];
+            const ch1 = input.length > 1 ? input[1] : ch0;
+            const len = ch0.length;
+            const pcm = new Int16Array(len * 2);
+            for (let i = 0; i < len; i++) {
+              let s0 = ch0[i];
+              let s1 = ch1[i];
+              s0 = s0 < -1 ? -1 : (s0 > 1 ? 1 : s0);
+              s1 = s1 < -1 ? -1 : (s1 > 1 ? 1 : s1);
+              pcm[i * 2] = s0 < 0 ? s0 * 0x8000 : s0 * 0x7FFF;
+              pcm[i * 2 + 1] = s1 < 0 ? s1 * 0x8000 : s1 * 0x7FFF;
+            }
+            this.port.postMessage(pcm, [pcm.buffer]);
+          }
+          return true;
+        }
+      }
+      registerProcessor('pcm-capture-processor', PcmCaptureProcessor);
+    `;
+
+    class WavStreamRecorder {
+      constructor(stream, onFinished) {
+        this.stream = stream;
+        this.onFinished = onFinished;
+        this.chunks = [];
+        this.totalSamples = 0;
+        this.sampleRate = 48000;
+        this.numChannels = 2;
+        this.ctx = null;
+        this.source = null;
+        this.node = null;
+        this.silentGain = null;
+        this.active = false;
+      }
+
+      async start() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AC({ sampleRate: 48000 });
+        this.sampleRate = this.ctx.sampleRate;
+        this.source = this.ctx.createMediaStreamSource(this.stream);
+        this.silentGain = this.ctx.createGain();
+        this.silentGain.gain.value = 0;
+        this.active = true;
+
+        if (this.ctx.audioWorklet) {
+          try {
+            const blob = new Blob([WAV_WORKLET_CODE], { type: 'application/javascript' });
+            const url = URL.createObjectURL(blob);
+            await this.ctx.audioWorklet.addModule(url);
+            URL.revokeObjectURL(url);
+            this.node = new AudioWorkletNode(this.ctx, 'pcm-capture-processor', { numberOfInputs: 1, numberOfOutputs: 1 });
+            this.node.port.onmessage = (e) => {
+              if (!this.active) return;
+              const pcm = e.data;
+              this.chunks.push(pcm);
+              this.totalSamples += pcm.length;
+            };
+            this.source.connect(this.node);
+            this.node.connect(this.silentGain);
+            this.silentGain.connect(this.ctx.destination);
+            return;
+          } catch {}
+        }
+
+        // Fallback: ScriptProcessorNode
+        this.node = this.ctx.createScriptProcessor(4096, 2, 2);
+        this.node.onaudioprocess = (ev) => {
+          if (!this.active) return;
+          const ch0 = ev.inputBuffer.getChannelData(0);
+          const ch1 = ev.inputBuffer.numberOfChannels > 1 ? ev.inputBuffer.getChannelData(1) : ch0;
+          const pcm = new Int16Array(ch0.length * 2);
+          for (let i = 0; i < ch0.length; i++) {
+            let s0 = Math.max(-1, Math.min(1, ch0[i]));
+            let s1 = Math.max(-1, Math.min(1, ch1[i]));
+            pcm[i * 2] = s0 < 0 ? s0 * 0x8000 : s0 * 0x7FFF;
+            pcm[i * 2 + 1] = s1 < 0 ? s1 * 0x8000 : s1 * 0x7FFF;
+          }
+          this.chunks.push(pcm);
+          this.totalSamples += pcm.length;
+        };
+        this.source.connect(this.node);
+        this.node.connect(this.silentGain);
+        this.silentGain.connect(this.ctx.destination);
+      }
+
+      stop() {
+        if (!this.active) return;
+        this.active = false;
+        try { this.source.disconnect(); } catch {}
+        try { this.node.disconnect(); } catch {}
+        try { this.silentGain.disconnect(); } catch {}
+        try { this.ctx.close(); } catch {}
+
+        const dataByteLength = this.totalSamples * 2;
+        const header = new ArrayBuffer(44);
+        const dv = new DataView(header);
+        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
+
+        writeStr(0, 'RIFF');
+        dv.setUint32(4, 36 + dataByteLength, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        dv.setUint32(16, 16, true); // PCM chunk size
+        dv.setUint16(20, 1, true);  // PCM format
+        dv.setUint16(22, this.numChannels, true);
+        dv.setUint32(24, this.sampleRate, true);
+        dv.setUint32(28, this.sampleRate * this.numChannels * 2, true); // ByteRate
+        dv.setUint16(32, this.numChannels * 2, true); // BlockAlign
+        dv.setUint16(34, 16, true); // BitsPerSample
+        writeStr(36, 'data');
+        dv.setUint32(40, dataByteLength, true);
+
+        const wavBlob = new Blob([header, ...this.chunks], { type: 'audio/wav' });
+        this.chunks = [];
+        if (this.onFinished) this.onFinished(wavBlob, this.sampleRate);
+      }
+    }
+
+    /* =========================================================================
+       SYNCHRONIZED INDEPENDENT RECORDING & PURE-JS STORE-MODE ZIP
+       ========================================================================= */
+    function detectVideoMime() {
+      const list = [
+        'video/webm;codecs=h264,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9,opus',
+        'video/webm'
+      ];
       for (const m of list) {
         if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) return m;
       }
@@ -2408,25 +2923,17 @@
       else startAllRecording();
     }
 
-    function toggleSingleFeedRec(streamId) {
-      const feed = app.rx.feeds.get(streamId);
-      if (!feed) return;
-      if (feed.recorder && feed.recorder.state !== 'inactive') {
-        feed.recorder.stop();
-      } else {
-        startFeedRecorder(feed);
-      }
-    }
-
     function startAllRecording() {
-      if (app.rx.feeds.size === 0) return;
+      if (app.rx.videoFeeds.size === 0 && app.rx.audioChannels.size === 0) return;
       app.rx.isRecordingAll = true;
       app.rx.recAllStart = Date.now();
-      app.rx.feeds.forEach(f => {
-        if (!f.recorder || f.recorder.state === 'inactive') startFeedRecorder(f);
+
+      app.rx.videoFeeds.forEach(vf => startVideoRecorder(vf));
+      app.rx.audioChannels.forEach(ch => {
+        if (ch.wavRecord) startWavChannelRecorder(ch);
       });
 
-      document.getElementById('recBtnLabel').textContent = '■ STOP REC';
+      document.getElementById('recBtnLabel').textContent = '■ STOP';
       const timer = document.getElementById('recTimer');
       timer.classList.remove('hidden');
       timer.textContent = '00:00:00';
@@ -2435,57 +2942,80 @@
       }, 500);
     }
 
-    function startFeedRecorder(feed) {
-      const audioOnly = !feed.hasVideo;
-      const mime = detectMime(audioOnly);
-      const opts = {};
+    function startVideoRecorder(vf) {
+      const mime = detectVideoMime();
+      const opts = { videoBitsPerSecond: 10000000, audioBitsPerSecond: 128000 };
       if (mime) opts.mimeType = mime;
-      if (!audioOnly) opts.videoBitsPerSecond = 6000000;
 
       try {
-        const rec = new MediaRecorder(feed.stream, opts);
-        feed.chunks = [];
-        feed.recStart = Date.now();
-        feed.recorder = rec;
+        const rec = new MediaRecorder(vf.stream, opts);
+        vf.chunks = [];
+        vf.recStart = Date.now();
+        vf.recorder = rec;
 
-        rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) feed.chunks.push(e.data); };
+        rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) vf.chunks.push(e.data); };
         rec.onstop = () => {
-          const dur = fmtDuration(Date.now() - feed.recStart);
-          const blob = new Blob(feed.chunks, { type: mime || (audioOnly ? 'audio/webm' : 'video/webm') });
+          const dur = fmtDuration(Date.now() - vf.recStart);
+          const blob = new Blob(vf.chunks, { type: mime || 'video/webm' });
           const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
-          const filename = `${safeName(feed.label)}_${stamp}.webm`;
+          const h = vf.videoEl?.videoHeight || 1080;
+          const filename = `${safeName(vf.label)}_${stamp}.webm`;
           app.rx.recordings.unshift({
             id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
             filename,
-            label: feed.label,
+            label: vf.label,
+            ext: 'WEBM',
             duration: dur,
             size: blob.size,
-            fmt: audioOnly ? 'WEBM AUDIO' : 'WEBM 1080P',
+            detail: `${h}p · ${vf.fps || 60} FPS`,
             blob,
             url: URL.createObjectURL(blob)
           });
           document.getElementById('recCount').textContent = app.rx.recordings.length;
-          if (feed.el) feed.el.classList.remove('recording');
-          const btn = document.getElementById('rx-rec-' + feed.streamId);
-          if (btn) { btn.classList.remove('btn-red'); btn.textContent = 'REC'; }
+          if (vf.el) vf.el.classList.remove('recording');
           renderRecordingsDrawer();
         };
 
         rec.start(1000);
-        if (feed.el) feed.el.classList.add('recording');
-        const btn = document.getElementById('rx-rec-' + feed.streamId);
-        if (btn) { btn.classList.add('btn-red'); btn.textContent = '■ REC'; }
+        if (vf.el) vf.el.classList.add('recording');
       } catch {}
+    }
+
+    function startWavChannelRecorder(ch) {
+      ch.recStart = Date.now();
+      const wavRec = new WavStreamRecorder(ch.stream, (wavBlob, sampleRate) => {
+        const dur = fmtDuration(Date.now() - ch.recStart);
+        const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+        const filename = `${safeName(ch.label)}_${stamp}.wav`;
+        app.rx.recordings.unshift({
+          id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          filename,
+          label: ch.label,
+          ext: 'WAV',
+          duration: dur,
+          size: wavBlob.size,
+          detail: `PCM 16-BIT · ${(sampleRate / 1000).toFixed(1)} kHz`,
+          blob: wavBlob,
+          url: URL.createObjectURL(wavBlob)
+        });
+        document.getElementById('recCount').textContent = app.rx.recordings.length;
+        renderRecordingsDrawer();
+      });
+      ch.wavRecorder = wavRec;
+      wavRec.start().catch(() => {});
     }
 
     function stopAllRecording() {
       app.rx.isRecordingAll = false;
       clearInterval(app.rx.recAllTimer);
-      document.getElementById('recBtnLabel').textContent = '● REC ALL';
+      document.getElementById('recBtnLabel').textContent = '● REC';
       document.getElementById('recTimer').classList.add('hidden');
 
-      app.rx.feeds.forEach(feed => {
-        if (feed.recorder && feed.recorder.state !== 'inactive') feed.recorder.stop();
+      app.rx.videoFeeds.forEach(vf => {
+        if (vf.recorder && vf.recorder.state !== 'inactive') vf.recorder.stop();
+      });
+      app.rx.audioChannels.forEach(ch => {
+        if (ch.wavRecorder) { ch.wavRecorder.stop(); ch.wavRecorder = null; }
       });
 
       setTimeout(() => openRecordingsDrawer(), 250);
@@ -2502,8 +3032,7 @@
 
     function renderRecordingsDrawer() {
       const list = document.getElementById('recList');
-      const btnZip = document.getElementById('btnDownloadZip');
-      btnZip.disabled = app.rx.recordings.length === 0;
+      document.getElementById('btnDownloadZip').disabled = app.rx.recordings.length === 0;
 
       if (app.rx.recordings.length === 0) {
         list.innerHTML = '<div style="text-align:center; color:var(--ink-muted); padding:28px 0;">NO RECORDINGS YET</div>';
@@ -2513,8 +3042,11 @@
       list.innerHTML = app.rx.recordings.map(r => `
         <div class="rec-item">
           <div class="rec-meta">
-            <span class="font-bold" style="font-size:12px;">${r.label}</span>
-            <span class="rec-sub">${r.duration} · ${fmtBytes(r.size)} · ${r.fmt}</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="tag ${r.ext === 'WAV' ? 'tag-wav' : 'tag-webm'}">${r.ext}</span>
+              <span class="font-bold" style="font-size:12px;">${r.label}</span>
+            </div>
+            <span class="rec-sub">${r.duration} · ${fmtBytes(r.size)} · ${r.detail}</span>
           </div>
           <button class="btn btn-xs" onclick="downloadSingle('${r.id}')">DOWNLOAD</button>
         </div>
@@ -2641,55 +3173,59 @@
     }
 
     /* =========================================================================
-       LIVE AUDIO LEVEL METERS & WAVEFORM RENDERER
+       UNIFIED THROTTLED RENDER LOOP FOR AUDIO METERS & WAVEFORMS
        ========================================================================= */
     const meterBuf = new Uint8Array(128);
-    function meterLoop() {
-      if (!app.isReceiver) {
-        app.tx.feeds.forEach(feed => {
-          if (!feed.analyser) return;
-          feed.analyser.getByteTimeDomainData(meterBuf);
-          let sum = 0;
-          for (let i = 0; i < meterBuf.length; i++) {
-            const v = (meterBuf[i] - 128) / 128;
-            sum += v * v;
-          }
-          const pct = Math.min(100, Math.round(Math.sqrt(sum / meterBuf.length) * 300));
-          const bar = document.getElementById('tx-vu-' + feed.streamId);
-          if (bar) bar.style.width = (feed.muted ? 0 : pct) + '%';
+    function unifiedRenderLoop(now) {
+      if (now - app.lastMeterTs >= 50) { // ~20Hz for smooth meters without hurting 60fps video
+        app.lastMeterTs = now;
 
-          if (feed.waveCanvas) {
-            const ctx = feed.waveCanvas.getContext('2d');
-            const w = feed.waveCanvas.width;
-            const h = feed.waveCanvas.height;
-            ctx.fillStyle = '#0B0B0E';
-            ctx.fillRect(0, 0, w, h);
-            ctx.strokeStyle = feed.muted ? '#3C3C4B' : '#E10600';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
+        if (!app.isReceiver) {
+          app.tx.feeds.forEach(feed => {
+            if (!feed.analyser) return;
+            feed.analyser.getByteTimeDomainData(meterBuf);
+            let sum = 0;
             for (let i = 0; i < meterBuf.length; i++) {
-              const x = (i / (meterBuf.length - 1)) * w;
-              const y = feed.muted ? h / 2 : (meterBuf[i] / 255) * h;
-              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              const v = (meterBuf[i] - 128) / 128;
+              sum += v * v;
             }
-            ctx.stroke();
-          }
-        });
-      } else {
-        app.rx.feeds.forEach(feed => {
-          if (!feed.analyser || feed.hasVideo) return;
-          feed.analyser.getByteTimeDomainData(meterBuf);
-          let sum = 0;
-          for (let i = 0; i < meterBuf.length; i++) {
-            const v = (meterBuf[i] - 128) / 128;
-            sum += v * v;
-          }
-          const pct = Math.min(100, Math.round(Math.sqrt(sum / meterBuf.length) * 300));
-          const bar = document.getElementById('rx-vu-' + feed.streamId);
-          if (bar) bar.style.width = pct + '%';
-        });
+            const pct = Math.min(100, Math.round(Math.sqrt(sum / meterBuf.length) * 300));
+            const bar = document.getElementById('tx-vu-' + feed.streamId);
+            if (bar) bar.style.width = (feed.muted ? 0 : pct) + '%';
+
+            if (feed.waveCanvas) {
+              const ctx = feed.waveCanvas.getContext('2d');
+              const w = feed.waveCanvas.width;
+              const h = feed.waveCanvas.height;
+              ctx.fillStyle = '#0B0B0E';
+              ctx.fillRect(0, 0, w, h);
+              ctx.strokeStyle = feed.muted ? '#363B4D' : '#E10600';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              for (let i = 0; i < meterBuf.length; i++) {
+                const x = (i / (meterBuf.length - 1)) * w;
+                const y = feed.muted ? h / 2 : (meterBuf[i] / 255) * h;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+            }
+          });
+        } else if (app.rx.audioDrawerOpen && !document.body.classList.contains('ui-hidden')) {
+          app.rx.audioChannels.forEach(ch => {
+            if (!ch.analyser) return;
+            ch.analyser.getByteTimeDomainData(meterBuf);
+            let sum = 0;
+            for (let i = 0; i < meterBuf.length; i++) {
+              const v = (meterBuf[i] - 128) / 128;
+              sum += v * v;
+            }
+            const pct = Math.min(100, Math.round(Math.sqrt(sum / meterBuf.length) * 300));
+            const bar = document.getElementById('rx-vu-' + ch.streamId);
+            if (bar) bar.style.width = (ch.enabled ? pct : 0) + '%';
+          });
+        }
       }
-      requestAnimationFrame(meterLoop);
+      requestAnimationFrame(unifiedRenderLoop);
     }
   </script>
 </body>
