@@ -599,6 +599,53 @@
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
+    .fps-ok { color: var(--accent-green) !important; }
+    .fps-warn { color: var(--accent-amber) !important; }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .seg-btn {
+      height: 20px;
+      padding: 0 6px;
+      background: var(--bg-canvas);
+      color: var(--ink-secondary);
+      border: none;
+      border-right: 1px solid var(--border);
+      font-family: var(--font-bold);
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn:hover { color: var(--ink-primary); background: var(--bg-hover); }
+    .seg-btn.active { background: var(--accent-red); color: #FFFFFF; }
+    .qual-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .qual-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .qual-label {
+      font-family: var(--font-bold);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+    }
 
     /* =========================================================================
        RECEIVER WORKSPACE (F1TV VIDEO-ONLY MULTIVIEWER)
@@ -1045,15 +1092,25 @@
       <div class="bar-group">
         <button id="btnTxPreview" class="btn" title="Local Preview Mode">PREVIEW: ON</button>
         <select id="txCodec" class="select" title="Video Codec Preference">
-          <option value="VP9" selected>VP9 HQ (COMPACT)</option>
-          <option value="H264">H.264 HW (SMOOTH)</option>
-          <option value="AUTO">AUTO</option>
+          <option value="H264" selected>AUTO HW H.264</option>
+          <option value="VP9">VP9</option>
+          <option value="VP8">VP8</option>
         </select>
         <select id="txQuality" class="select" title="Video Bitrate Profile">
-          <option value="3500000">3.5M COMPACT</option>
-          <option value="6000000" selected>6.0M HQ (EFFICIENT)</option>
-          <option value="9000000">9.0M HIGH</option>
-          <option value="12000000">12.0M MASTER</option>
+          <option value="4000000">4M ECO</option>
+          <option value="7000000" selected>7M STD</option>
+          <option value="10000000">10M HQ</option>
+          <option value="14000000">14M MAX</option>
+        </select>
+        <select id="txMaxRes" class="select" title="Default Max Resolution Cap">
+          <option value="1080" selected>1080P MAX</option>
+          <option value="720">720P</option>
+          <option value="540">540P</option>
+        </select>
+        <select id="txPriority" class="select" title="Frame Rate vs Resolution Priority">
+          <option value="FPS_LOCK" selected>FPS LOCK</option>
+          <option value="BALANCED">BALANCED</option>
+          <option value="SHARP_RES">SHARP RES</option>
         </select>
         <div class="divider"></div>
         <span id="txOnAirBadge" class="badge"><span class="dot"></span> STANDBY</span>
@@ -1161,6 +1218,10 @@
         <button id="btnPresetSide" class="btn btn-xs">SIDE</button>
         <button id="btnPresetFree" class="btn btn-xs">FREE</button>
         <div class="divider"></div>
+        <button id="btnQualityTab" class="btn btn-xs" title="Remote Broadcast Quality Control">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          QUALITY
+        </button>
         <button id="btnAudioTab" class="btn btn-xs">
           <span id="rxAudioDot" class="dot" style="color:var(--ink-muted);"></span>
           AUDIO <span id="rxAudioSummary" class="tabular">0/0</span>
@@ -1184,71 +1245,71 @@
         <button id="btnHideUi" class="btn" title="Hide UI (H)">HIDE UI</button>
         <button id="btnExitRx" class="btn">EXIT</button>
       </div>
-    </header>
-
-    <main id="rx-canvas" class="rx-canvas">
-      <div id="rx-audio-unlock" class="audio-unlock-bar hidden">
-        <span class="dot" style="color:var(--accent-amber);"></span>
-        <span class="font-bold" style="font-size:10px; color:var(--accent-amber);">CLICK TO ENABLE AUDIO</span>
-      </div>
-
-      <div id="rx-empty" class="rx-empty">
-        <span id="rxEmptyText" class="font-bold" style="font-size:11px; letter-spacing:0.12em;">CONNECTING...</span>
-        <div style="display:flex; gap:8px;">
-          <button id="btnRxEmptyRetry" class="btn btn-xs">RETRY</button>
-          <button id="btnRxEmptyAudio" class="btn btn-xs">OPEN AUDIO</button>
-        </div>
-      </div>
-    </main>
-
-    <!-- Hidden muted audio sinks to keep Chromium WebRTC remote audio decoding active -->
-    <div id="rx-audio-sink-host"></div>
-
-    <!-- Top-right hover zone to restore UI in Hide UI mode -->
-    <div class="show-ui-zone">
-      <button id="btnShowUi" class="btn show-ui-pill">SHOW UI (H)</button>
-    </div>
-
-    <!-- Dedicated AUDIO MIXER Drawer -->
-    <div id="audio-drawer-backdrop" class="drawer-backdrop hidden">
+    <!-- Dedicated QUALITY CONTROL Drawer (Live Two-Way Sync with Transmitter) -->
+    <div id="quality-drawer-backdrop" class="drawer-backdrop hidden">
       <div class="drawer">
         <div class="drawer-head">
           <div style="display:flex; align-items:center; gap:8px;">
-            <span class="font-bold" style="font-size:11px; letter-spacing:0.08em;">AUDIO MIXER</span>
-            <span id="audioDrawerCount" class="badge badge-sm">0 CH</span>
+            <span class="font-bold" style="font-size:11px; letter-spacing:0.08em;">QUALITY CONTROL</span>
+            <span class="badge badge-sm badge-green">LIVE SYNC</span>
           </div>
-          <button id="btnCloseAudioDrawer" class="btn btn-icon-xs" title="Close">
+          <button id="btnCloseQualityDrawer" class="btn btn-icon-xs" title="Close">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
 
-        <div class="audio-strip master-strip">
-          <div class="audio-strip-top">
-            <label class="chk-label">
-              <input id="masterMuteChk" type="checkbox" class="chk" checked />
-              <span>MASTER OUTPUT</span>
-            </label>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <select id="rxAudioRecFormat" class="select select-xs" title="Audio Stem Recording Format">
-                <option value="opus_hq" selected>OPUS HQ (TINY · TRANSPARENT)</option>
-                <option value="wav_16">WAV 16-BIT (LOSSLESS)</option>
-                <option value="wav_24">WAV 24-BIT (STUDIO)</option>
+        <div class="drawer-list">
+          <div class="qual-card" style="border-left:3px solid var(--accent-red);">
+            <div class="qual-row">
+              <span class="font-bold" style="font-size:11px;">GLOBAL BROADCAST</span>
+              <span class="tag">MAX 1080P60</span>
+            </div>
+            <div class="qual-row">
+              <span class="qual-label">BITRATE PROFILE</span>
+              <select id="rxGlobalBitrate" class="select select-xs">
+                <option value="4000000">4M ECO</option>
+                <option value="7000000" selected>7M STD</option>
+                <option value="10000000">10M HQ</option>
+                <option value="14000000">14M MAX</option>
               </select>
-              <span class="tag">LIMITER -0.5dB</span>
+            </div>
+            <div class="qual-row">
+              <span class="qual-label">DEFAULT MAX RES</span>
+              <select id="rxGlobalMaxRes" class="select select-xs">
+                <option value="1080" selected>1080P MAX</option>
+                <option value="720">720P</option>
+                <option value="540">540P</option>
+              </select>
+            </div>
+            <div class="qual-row">
+              <span class="qual-label">PRIORITY MODE</span>
+              <select id="rxGlobalPriority" class="select select-xs">
+                <option value="FPS_LOCK" selected>FPS LOCK</option>
+                <option value="BALANCED">BALANCED</option>
+                <option value="SHARP_RES">SHARP RES</option>
+              </select>
+            </div>
+            <div class="qual-row">
+              <span class="qual-label">CODEC PREFERENCE</span>
+              <select id="rxGlobalCodec" class="select select-xs">
+                <option value="H264" selected>AUTO HW H.264</option>
+                <option value="VP9">VP9</option>
+                <option value="VP8">VP8</option>
+              </select>
+            </div>
+            <div class="qual-row">
+              <span class="qual-label">RECEIVER BUFFER</span>
+              <select id="rxDrawerBuffer" class="select select-xs">
+                <option value="100">100ms LOW LAT</option>
+                <option value="350" selected>350ms HQ</option>
+                <option value="600">600ms ULTRA SMOOTH</option>
+              </select>
             </div>
           </div>
-          <div class="audio-strip-mid">
-            <div class="fader-wrap">
-              <div class="fader-track"></div>
-              <div class="fader-center-notch"></div>
-              <div id="masterFaderFill" class="fader-fill cut" style="left:50%; width:0%;"></div>
-              <input id="masterFader" type="range" class="fader-input" min="0" max="200" step="1" value="100" />
-            </div>
-            <span id="masterFaderReadout" class="fader-readout" title="Click or double-click to reset to 100% (0.0 dB)">100% · 0.0 dB</span>
-          </div>
-        </div>
 
-        <div id="audioMixerList" class="drawer-list"></div>
+          <div class="qual-label" style="padding-top:4px;">PER-SOURCE FPS &amp; RESOLUTION</div>
+          <div id="qualitySourceList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
       </div>
     </div>
 
@@ -1565,8 +1626,10 @@
           peer: null,
           signalState: 'SIGNALLING', // SIGNALLING | READY | RECONNECTING
           idLockRetried: false,
-          codec: 'VP9',
-          videoBitrate: 6000000,
+          codec: 'H264',
+          videoBitrate: 7000000,
+          defaultMaxRes: 1080,
+          priorityMode: 'FPS_LOCK',
           previewMode: 'ON',
           feeds: [],
           viewers: new Map(), // viewerId -> { conn, calls: Map<streamId, { call, acked, fallbackUsed }> }
@@ -1585,6 +1648,12 @@
           stage: 'CONNECTING...',
           latencyMs: null,
           bufferMs: 350,
+          globalQuality: {
+            videoBitrate: 7000000,
+            defaultMaxRes: 1080,
+            priorityMode: 'FPS_LOCK',
+            codec: 'H264'
+          },
           videoRecProfile: 'vp9_hq',
           audioRecFormat: 'opus_hq',
           dialTimeout: null,
@@ -1597,6 +1666,7 @@
           lastMeterTs: 0,
           layoutMode: 'grid',
           audioDrawerOpen: false,
+          qualityDrawerOpen: false,
           audioCtx: null,
           masterGain: null,
           masterLimiter: null,
@@ -1716,9 +1786,11 @@
           var caps = RTCRtpSender.getCapabilities('video');
           if (!caps || !caps.codecs || !caps.codecs.length) return;
 
-          var order = codecPref === 'H264'
-            ? ['video/H264', 'video/VP9', 'video/VP8']
-            : ['video/VP9', 'video/H264', 'video/VP8'];
+          var order = codecPref === 'VP9'
+            ? ['video/VP9', 'video/H264', 'video/VP8']
+            : codecPref === 'VP8'
+              ? ['video/VP8', 'video/H264', 'video/VP9']
+              : ['video/H264', 'video/VP9', 'video/VP8'];
 
           var sorted = caps.codecs.slice().sort(function (a, b) {
             var ia = order.indexOf(a.mimeType);
@@ -1734,6 +1806,29 @@
             }
           }
         } catch (e) {}
+      }
+
+      function getResDimensions(maxRes) {
+        var r = parseInt(maxRes, 10);
+        if (r === 540) return { w: 960, h: 540 };
+        if (r === 720) return { w: 1280, h: 720 };
+        return { w: 1920, h: 1080 };
+      }
+
+      function normalizeTargetFps(fps) {
+        return parseInt(fps, 10) === 30 ? 30 : 60;
+      }
+
+      function normalizeMaxRes(res) {
+        var r = parseInt(res, 10);
+        if (r === 540 || r === 720 || r === 1080) return r;
+        return 1080;
+      }
+
+      function priorityToDegradation(mode) {
+        if (mode === 'SHARP_RES') return 'maintain-resolution';
+        if (mode === 'BALANCED') return 'balanced';
+        return 'maintain-framerate';
       }
 
       /* =========================================================================
@@ -1768,14 +1863,13 @@
         stream.getAudioTracks().forEach(function (t) {
           if ('contentHint' in t) {
             try { t.contentHint = hint; } catch (e) {}
-          }
-        });
-      }
-
-      async function acquireCameraStream(sourceValue, includeAudio) {
+      async function acquireCameraStream(sourceValue, includeAudio, targetFps, maxRes) {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error('MediaDevices API unavailable (requires HTTPS or localhost)');
         }
+        var fps = normalizeTargetFps(targetFps || 60);
+        var dim = getResDimensions(maxRes || 1080);
+
         // CRITICAL: Never mix facingMode with explicit deviceId (OBS Virtual Camera / USB webcams)
         var target = {};
         if (sourceValue === 'facing:user') {
@@ -1792,10 +1886,11 @@
             ? { facingMode: 'environment' }
             : (sourceValue ? { deviceId: sourceValue } : true);
 
+        // 4-tier fallback prioritizing targetFps and strictly capped at Full HD (1920x1080)
         var tiers = [
-          Object.assign({}, target, { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } }),
-          Object.assign({}, target, { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }),
-          Object.assign({}, target, { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }),
+          Object.assign({}, target, { width: { ideal: dim.w, max: 1920 }, height: { ideal: dim.h, max: 1080 }, frameRate: { ideal: fps, max: fps } }),
+          Object.assign({}, target, { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: fps, max: fps } }),
+          Object.assign({}, target, { width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 } }),
           bare
         ];
 
@@ -1980,6 +2075,16 @@
             var sq = document.getElementById('txQuality');
             if (sq) sq.value = String(savedCfg.videoBitrate);
           }
+          if (savedCfg.defaultMaxRes) {
+            app.tx.defaultMaxRes = normalizeMaxRes(savedCfg.defaultMaxRes);
+            var sr = document.getElementById('txMaxRes');
+            if (sr) sr.value = String(app.tx.defaultMaxRes);
+          }
+          if (savedCfg.priorityMode) {
+            app.tx.priorityMode = savedCfg.priorityMode;
+            var sp = document.getElementById('txPriority');
+            if (sp) sp.value = savedCfg.priorityMode;
+          }
           if (savedCfg.previewMode) {
             app.tx.previewMode = savedCfg.previewMode;
             var pb = document.getElementById('btnTxPreview');
@@ -2000,7 +2105,7 @@
             if (f.kind === 'mic') return;
             var elapsed = now - f.lastFpsTs;
             if (elapsed >= 900) {
-              f.fps = Math.round((f.frameCount * 1000) / elapsed);
+              f.fps = Number(((f.frameCount * 1000) / elapsed).toFixed(1));
               f.frameCount = 0;
               f.lastFpsTs = now;
             }
@@ -2010,9 +2115,14 @@
               var s = (vt && vt.getSettings) ? vt.getSettings() : {};
               var w = (f.videoEl && f.videoEl.videoWidth) || s.width || 0;
               var h = (f.videoEl && f.videoEl.videoHeight) || s.height || 0;
-              var fps = f.fps || Math.round(s.frameRate || 0);
+              var targetFps = f.targetFps || 60;
+              var actualFps = f.fps || Number((s.frameRate || 0).toFixed(1));
               var mbps = f.txKbps ? (' · ' + (f.txKbps / 1000).toFixed(1) + 'M') : '';
-              if (w > 0) el.textContent = w + 'x' + h + ' · ' + (fps || '--') + 'fps' + mbps;
+              if (w > 0) {
+                el.textContent = actualFps.toFixed(1) + '/' + targetFps + ' FPS · ' + w + 'x' + h + mbps;
+                el.classList.toggle('fps-ok', actualFps >= targetFps * 0.9);
+                el.classList.toggle('fps-warn', actualFps > 0 && actualFps < targetFps * 0.9);
+              }
             }
           });
         }, 1000);
@@ -2084,7 +2194,7 @@
           updateTxHeader();
 
           conn.on('open', function () {
-            try { conn.send({ type: 'MANIFEST', streams: getManifestPayload() }); } catch (e) {}
+            try { conn.send({ type: 'MANIFEST', streams: getManifestPayload(), globalQuality: getGlobalQualityPayload() }); } catch (e) {}
             app.tx.feeds.forEach(function (feed, idx) {
               if (!feed.revoked) {
                 setTimeout(function () { pushStreamToViewer(vid, feed, false); }, idx * 250);
@@ -2109,6 +2219,10 @@
               if (entry) entry.acked = true;
             } else if (msg.type === 'SET_AUDIO_BITRATE' && msg.streamId) {
               setTxFeedAudioBitrate(msg.streamId, msg.audioBitrate, true);
+            } else if (msg.type === 'SET_GLOBAL_QUALITY') {
+              handleRemoteGlobalQuality(msg);
+            } else if (msg.type === 'SET_SOURCE_QUALITY' && msg.streamId) {
+              handleRemoteSourceQuality(msg);
             }
           });
 
@@ -2268,7 +2382,10 @@
             }
           }
 
-          var stream = await acquireCameraStream(sourceValue, true);
+          var targetFps = normalizeTargetFps((preset && preset.targetFps) || 60);
+          var maxRes = normalizeMaxRes((preset && preset.maxRes) || app.tx.defaultMaxRes || 1080);
+
+          var stream = await acquireCameraStream(sourceValue, true, targetFps, maxRes);
           await refreshTxDevices();
 
           var vTrack = stream.getVideoTracks()[0];
@@ -2284,6 +2401,8 @@
             stream: stream,
             sourceValue: sourceValue || settings.deviceId || 'facing:environment',
             facing: facing,
+            targetFps: targetFps,
+            maxRes: maxRes,
             muted: Boolean(preset && preset.muted),
             blackout: false,
             revoked: false,
@@ -2313,12 +2432,15 @@
             showToast('SCREEN CAPTURE NOT SUPPORTED');
             return;
           }
+          var targetFps = 60;
+          var maxRes = normalizeMaxRes(app.tx.defaultMaxRes || 1080);
+          var dim = getResDimensions(maxRes);
           var stream = await navigator.mediaDevices.getDisplayMedia({
-            video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60, max: 60 } },
+            video: { width: { ideal: dim.w, max: 1920 }, height: { ideal: dim.h, max: 1080 }, frameRate: { ideal: targetFps, max: targetFps } },
             audio: true
           });
           var vTrack = stream.getVideoTracks()[0];
-          if (vTrack && 'contentHint' in vTrack) { try { vTrack.contentHint = 'detail'; } catch (e) {} }
+          if (vTrack && 'contentHint' in vTrack) { try { vTrack.contentHint = 'motion'; } catch (e) {} }
           var idx = app.tx.feeds.filter(function (f) { return f.kind === 'screen'; }).length + 1;
           var streamId = uid('scr');
           if (vTrack) vTrack.addEventListener('ended', function () { removeTxFeed(streamId); });
@@ -2330,6 +2452,8 @@
             stream: stream,
             sourceValue: '',
             facing: '',
+            targetFps: targetFps,
+            maxRes: maxRes,
             muted: false,
             blackout: false,
             revoked: false,
@@ -2672,17 +2796,17 @@
           return '<option value="' + bps + '"' + (feed.audioBitrate === bps ? ' selected' : '') + '>' + formatBpsLabel(bps) + '</option>';
         }).join('');
 
-        var mediaInner = isMic
-          ? '<div class="tx-mic-preamp-row">'
-              + '<div style="display:flex; gap:5px; flex-wrap:wrap;">'
-                + '<button class="btn btn-xs ' + (feed.audioMode === 'PURE' ? 'btn-active' : '') + '" id="tx-amode-' + feed.streamId + '">' + (feed.audioMode === 'PURE' ? 'PURE DIRECT' : 'VOICE DSP') + '</button>'
-                + '<button class="btn btn-xs ' + (feed.dualMono ? 'btn-active' : '') + '" id="tx-mono-' + feed.streamId + '">' + (feed.dualMono ? 'DUAL MONO' : 'STEREO') + '</button>'
-                + '<button class="btn btn-xs ' + (feed.hpf ? 'btn-active' : '') + '" id="tx-hpf-' + feed.streamId + '">80Hz HPF</button>'
-              + '</div>'
-              + '<span class="tag" id="tx-bypass-' + feed.streamId + '" style="color:' + (needsDsp ? 'var(--accent-amber)' : 'var(--accent-green)') + ';">' + (needsDsp ? 'PREAMP 48KHZ' : 'PURE DIRECT') + '</span>'
+        var fpsSegHtml = !isMic
+          ? '<div class="seg-group" title="Target Frame Rate">'
+              + '<button class="seg-btn btn-fps-30 ' + (feed.targetFps === 30 ? 'active' : '') + '">30</button>'
+              + '<button class="seg-btn btn-fps-60 ' + (feed.targetFps !== 30 ? 'active' : '') + '">60</button>'
             + '</div>'
-            + '<div class="audio-strip-mid">'
-              + '<span style="font-size:10px; color:var(--ink-secondary); min-width:34px;">GAIN</span>'
+            + '<select class="select select-xs tx-res-select" id="tx-res-' + feed.streamId + '" title="Max Resolution Cap">'
+              + '<option value="1080"' + ((feed.maxRes || 1080) === 1080 ? ' selected' : '') + '>1080P</option>'
+              + '<option value="720"' + (feed.maxRes === 720 ? ' selected' : '') + '>720P</option>'
+              + '<option value="540"' + (feed.maxRes === 540 ? ' selected' : '') + '>540P</option>'
+            + '</select>'
+          : '';
               + '<div class="fader-wrap">'
                 + '<div class="fader-track"></div>'
                 + '<div class="fader-center-notch" style="left:40%;"></div>'
@@ -2722,6 +2846,7 @@
             + '<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0;">'
               + (isCam ? '<button class="btn btn-xs btn-flip-cam" title="Flip Front/Back">FLIP</button>' : '')
               + (feed.kind !== 'screen' ? '<select class="select select-xs tx-dev-select"></select>' : '<span class="tag">DISPLAY</span>')
+              + fpsSegHtml
               + (hasAudio ? '<button class="btn btn-xs ' + (feed.muted ? 'btn-red' : '') + '" id="tx-mute-' + feed.streamId + '">' + (feed.muted ? 'MUTED' : 'MIC') + '</button>' : '')
               + (!isMic ? '<button class="btn btn-xs" id="tx-blk-' + feed.streamId + '">PAUSE</button>' : '')
             + '</div>'
@@ -2760,12 +2885,12 @@
         var abpsSel = tile.querySelector('#tx-abps-' + feed.streamId);
         if (abpsSel) abpsSel.addEventListener('change', function () { setTxFeedAudioBitrate(feed.streamId, abpsSel.value, false); });
 
-        if (isMic) {
-          var bMode = tile.querySelector('#tx-amode-' + feed.streamId);
-          var bMono = tile.querySelector('#tx-mono-' + feed.streamId);
-          var bHpf = tile.querySelector('#tx-hpf-' + feed.streamId);
-          var gInp = tile.querySelector('#tx-gain-' + feed.streamId);
-          var gTxt = tile.querySelector('#tx-gaintxt-' + feed.streamId);
+        var btnFps30 = tile.querySelector('.btn-fps-30');
+        var btnFps60 = tile.querySelector('.btn-fps-60');
+        var resSel = tile.querySelector('#tx-res-' + feed.streamId);
+        if (btnFps30) btnFps30.addEventListener('click', function () { applyTxSourceQuality(feed.streamId, 30, feed.maxRes || 1080, false); });
+        if (btnFps60) btnFps60.addEventListener('click', function () { applyTxSourceQuality(feed.streamId, 60, feed.maxRes || 1080, false); });
+        if (resSel) resSel.addEventListener('change', function () { applyTxSourceQuality(feed.streamId, feed.targetFps || 60, parseInt(resSel.value, 10), false); });
           if (bMode) bMode.addEventListener('click', function () { toggleTxMicMode(feed.streamId); });
           if (bMono) bMono.addEventListener('click', function () { toggleTxMicMono(feed.streamId); });
           if (bHpf) bHpf.addEventListener('click', function () { toggleTxMicHpf(feed.streamId); });
@@ -2867,14 +2992,180 @@
         try {
           feed._intentionalStop = true;
           if (isCam) {
-            var oldTracks = feed.stream.getVideoTracks();
-            oldTracks.forEach(function (t) { feed.stream.removeTrack(t); try { t.stop(); } catch (e) {} });
-            await sleep(120);
+            newStream = await acquireCameraStream(newSourceValue, false, feed.targetFps || 60, feed.maxRes || 1080);
           } else {
-            teardownTxPreamp(feed);
-            if (feed.rawStream) feed.rawStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-            feed.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      function getGlobalQualityPayload() {
+        return {
+          videoBitrate: app.tx.videoBitrate,
+          defaultMaxRes: app.tx.defaultMaxRes,
+          priorityMode: app.tx.priorityMode,
+          codec: app.tx.codec
+        };
+      }
+
+      function getManifestPayload() {
+        return app.tx.feeds.map(function (f) {
+          return {
+            streamId: f.streamId,
+            label: f.label,
+            kind: f.kind,
+            hasVideo: f.stream.getVideoTracks().length > 0,
+            hasAudio: f.stream.getAudioTracks().length > 0,
+            targetFps: f.targetFps || 60,
+            maxRes: f.maxRes || 1080,
+            audioBitrate: f.audioBitrate,
+            audioMode: f.audioMode || 'PURE',
+            codec: app.tx.codec
+          };
+        });
+      }
+
+      function broadcastManifest() {
+        var msg = { type: 'MANIFEST', streams: getManifestPayload(), globalQuality: getGlobalQualityPayload() };
+        app.tx.viewers.forEach(function (v) {
+          if (v.conn && v.conn.open) { try { v.conn.send(msg); } catch (e) {} }
+        });
+      }
+
+      function broadcastQualitySync() {
+        var msg = { type: 'QUALITY_SYNC', streams: getManifestPayload(), globalQuality: getGlobalQualityPayload() };
+        app.tx.viewers.forEach(function (v) {
+          if (v.conn && v.conn.open) { try { v.conn.send(msg); } catch (e) {} }
+        });
+      }
+
+      function updateTxFeedQualityUi(feed) {
+        if (!feed.el) return;
+        var b30 = feed.el.querySelector('.btn-fps-30');
+        var b60 = feed.el.querySelector('.btn-fps-60');
+        var rSel = feed.el.querySelector('#tx-res-' + feed.streamId);
+        if (b30) b30.classList.toggle('active', feed.targetFps === 30);
+        if (b60) b60.classList.toggle('active', feed.targetFps !== 30);
+        if (rSel) rSel.value = String(feed.maxRes || 1080);
+      }
+
+      async function applyTxSourceQuality(streamId, newFps, newMaxRes, fromViewer) {
+        var feed = app.tx.feeds.find(function (f) { return f.streamId === streamId; });
+        if (!feed || feed.kind === 'mic') return;
+
+        var fps = normalizeTargetFps(newFps !== undefined ? newFps : feed.targetFps);
+        var maxRes = normalizeMaxRes(newMaxRes !== undefined ? newMaxRes : feed.maxRes);
+        var dim = getResDimensions(maxRes);
+        feed.targetFps = fps;
+        feed.maxRes = maxRes;
+        updateTxFeedQualityUi(feed);
+
+        var vTrack = feed.stream.getVideoTracks()[0];
+        var appliedLive = false;
+        if (vTrack && typeof vTrack.applyConstraints === 'function') {
+          try {
+            await vTrack.applyConstraints({
+              width: { ideal: dim.w, max: 1920 },
+              height: { ideal: dim.h, max: 1080 },
+              frameRate: { ideal: fps, max: fps }
+            });
+            appliedLive = true;
+          } catch (e) {}
+        }
+
+        // If camera hardware rejected live applyConstraints, seamlessly re-acquire + replaceTrack
+        if (!appliedLive && feed.kind === 'camera') {
+          try {
+            feed._intentionalStop = true;
+            feed.stream.getVideoTracks().forEach(function (t) { feed.stream.removeTrack(t); try { t.stop(); } catch (e) {} });
+            await sleep(120);
+            var fresh = await acquireCameraStream(feed.sourceValue, false, fps, maxRes);
+            var newTrack = fresh.getVideoTracks()[0];
+            if (newTrack) {
+              if ('contentHint' in newTrack) { try { newTrack.contentHint = 'motion'; } catch (e) {} }
+              if (feed.blackout) newTrack.enabled = false;
+              feed.stream.addTrack(newTrack);
+              feed._intentionalStop = false;
+              bindTrackEnded(feed);
+              applyTxPreviewState(feed);
+              app.tx.viewers.forEach(function (viewer) {
+                var entry = viewer.calls.get(feed.streamId);
+                if (entry && entry.call && entry.call.peerConnection) {
+                  var sender = entry.call.peerConnection.getSenders().find(function (s) { return s.track && s.track.kind === 'video'; });
+                  if (sender) sender.replaceTrack(newTrack).catch(function () {});
+                }
+              });
+            }
+          } catch (e) {
+            feed._intentionalStop = false;
           }
+        }
+
+        // Immediately update RTCRtpSender maxFramerate & scaleResolutionDownBy on all viewers
+        app.tx.viewers.forEach(function (v) {
+          var entry = v.calls.get(feed.streamId);
+          if (entry && entry.call && entry.call.peerConnection && (entry.call.peerConnection.iceConnectionState === 'connected' || entry.call.peerConnection.iceConnectionState === 'completed')) {
+            applyVideoSenderParams(entry.call.peerConnection, app.tx.videoBitrate, feed.kind, feed.targetFps, feed.maxRes, app.tx.priorityMode);
+          }
+        });
+
+        saveTxConfig();
+        broadcastQualitySync();
+        if (fromViewer) {
+          showToast('VIEWER UPDATED ' + feed.label + ' -> ' + maxRes + 'P ' + fps + ' FPS', true, 2200);
+        }
+      }
+
+      async function handleRemoteSourceQuality(msg) {
+        await applyTxSourceQuality(msg.streamId, msg.targetFps, msg.maxRes, true);
+      }
+
+      function handleRemoteGlobalQuality(msg) {
+        var codecChanged = false;
+        if (msg.codec && msg.codec !== app.tx.codec) {
+          app.tx.codec = msg.codec;
+          codecChanged = true;
+          var cEl = document.getElementById('txCodec');
+          if (cEl) cEl.value = msg.codec;
+        }
+        if (msg.videoBitrate) {
+          app.tx.videoBitrate = parseInt(msg.videoBitrate, 10) || 7000000;
+          var qEl = document.getElementById('txQuality');
+          if (qEl) qEl.value = String(app.tx.videoBitrate);
+        }
+        if (msg.defaultMaxRes) {
+          app.tx.defaultMaxRes = normalizeMaxRes(msg.defaultMaxRes);
+          var rEl = document.getElementById('txMaxRes');
+          if (rEl) rEl.value = String(app.tx.defaultMaxRes);
+          app.tx.feeds.forEach(function (f) {
+            if (f.kind !== 'mic') applyTxSourceQuality(f.streamId, f.targetFps, app.tx.defaultMaxRes, false);
+          });
+        }
+        if (msg.priorityMode) {
+          app.tx.priorityMode = msg.priorityMode;
+          var pEl = document.getElementById('txPriority');
+          if (pEl) pEl.value = msg.priorityMode;
+        }
+
+        if (codecChanged) {
+          app.tx.viewers.forEach(function (v, vid) {
+            app.tx.feeds.forEach(function (feed, idx) {
+              if (feed.kind === 'mic' || feed.revoked) return;
+              var prev = v.calls.get(feed.streamId);
+              if (prev && prev.call) { try { prev.call.close(); } catch (e) {} }
+              setTimeout(function () { pushStreamToViewer(vid, feed, false); }, idx * 200);
+            });
+          });
+        } else {
+          app.tx.viewers.forEach(function (v) {
+            v.calls.forEach(function (entry, sid) {
+              var feed = app.tx.feeds.find(function (f) { return f.streamId === sid; });
+              if (feed && feed.kind !== 'mic' && entry.call && entry.call.peerConnection && (entry.call.peerConnection.iceConnectionState === 'connected' || entry.call.peerConnection.iceConnectionState === 'completed')) {
+                applyVideoSenderParams(entry.call.peerConnection, app.tx.videoBitrate, feed.kind, feed.targetFps, feed.maxRes, app.tx.priorityMode);
+              }
+            });
+          });
+        }
+
+        saveTxConfig();
+        broadcastQualitySync();
+        showToast('VIEWER UPDATED QUALITY -> ' + Math.round(app.tx.videoBitrate / 1000000) + 'M · ' + app.tx.priorityMode, true, 2200);
+      }
 
           var newStream;
           if (isCam) {
@@ -3095,6 +3386,8 @@
             kind: feed.kind,
             hasVideo: feed.stream.getVideoTracks().length > 0,
             hasAudio: feed.stream.getAudioTracks().length > 0,
+            targetFps: feed.targetFps || 60,
+            maxRes: feed.maxRes || 1080,
             audioBitrate: feed.audioBitrate,
             audioMode: feed.audioMode || 'PURE'
           }
@@ -3123,7 +3416,7 @@
           pc.addEventListener('iceconnectionstatechange', function () {
             var st = pc.iceConnectionState;
             if (st === 'connected' || st === 'completed') {
-              applyVideoSenderParams(pc, app.tx.videoBitrate, feed.kind);
+              applyVideoSenderParams(pc, app.tx.videoBitrate, feed.kind, feed.targetFps || 60, feed.maxRes || 1080, app.tx.priorityMode);
               applyAudioSenderBitrate(pc, feed.audioBitrate);
             } else if (st === 'failed' && !entry.fallbackUsed) {
               try { call.close(); } catch (e) {}
@@ -3136,35 +3429,72 @@
       function onTxEncodingChange() {
         var cEl = document.getElementById('txCodec');
         var qEl = document.getElementById('txQuality');
+        var rEl = document.getElementById('txMaxRes');
+        var pEl = document.getElementById('txPriority');
+        var codecChanged = cEl && cEl.value !== app.tx.codec;
+        var resChanged = rEl && parseInt(rEl.value, 10) !== app.tx.defaultMaxRes;
         if (cEl) app.tx.codec = cEl.value;
-        if (qEl) app.tx.videoBitrate = parseInt(qEl.value, 10) || 6000000;
+        if (qEl) app.tx.videoBitrate = parseInt(qEl.value, 10) || 7000000;
+        if (rEl) app.tx.defaultMaxRes = normalizeMaxRes(rEl.value);
+        if (pEl) app.tx.priorityMode = pEl.value || 'FPS_LOCK';
 
-        app.tx.viewers.forEach(function (v) {
-          v.calls.forEach(function (entry, sid) {
-            var feed = app.tx.feeds.find(function (f) { return f.streamId === sid; });
-            if (entry.call && entry.call.peerConnection && (entry.call.peerConnection.iceConnectionState === 'connected' || entry.call.peerConnection.iceConnectionState === 'completed')) {
-              applyVideoSenderParams(entry.call.peerConnection, app.tx.videoBitrate, feed ? feed.kind : 'camera');
-            }
+        if (resChanged) {
+          app.tx.feeds.forEach(function (f) {
+            if (f.kind !== 'mic') applyTxSourceQuality(f.streamId, f.targetFps, app.tx.defaultMaxRes, false);
           });
-        });
+        }
+
+        if (codecChanged) {
+          app.tx.viewers.forEach(function (v, vid) {
+            app.tx.feeds.forEach(function (feed, idx) {
+              if (feed.kind === 'mic' || feed.revoked) return;
+              var prev = v.calls.get(feed.streamId);
+              if (prev && prev.call) { try { prev.call.close(); } catch (e) {} }
+              setTimeout(function () { pushStreamToViewer(vid, feed, false); }, idx * 200);
+            });
+          });
+        } else {
+          app.tx.viewers.forEach(function (v) {
+            v.calls.forEach(function (entry, sid) {
+              var feed = app.tx.feeds.find(function (f) { return f.streamId === sid; });
+              if (feed && entry.call && entry.call.peerConnection && (entry.call.peerConnection.iceConnectionState === 'connected' || entry.call.peerConnection.iceConnectionState === 'completed')) {
+                applyVideoSenderParams(entry.call.peerConnection, app.tx.videoBitrate, feed.kind, feed.targetFps || 60, feed.maxRes || 1080, app.tx.priorityMode);
+              }
+            });
+          });
+        }
         saveTxConfig();
+        broadcastQualitySync();
       }
 
-      async function applyVideoSenderParams(pc, maxBitrate, kind) {
+      async function applyVideoSenderParams(pc, maxBitrate, kind, targetFps, maxRes, priorityMode) {
         try {
+          var fps = normalizeTargetFps(targetFps || 60);
+          var dim = getResDimensions(maxRes || 1080);
+          var degPref = priorityToDegradation(priorityMode || 'FPS_LOCK');
+
           var senders = pc.getSenders();
           for (var i = 0; i < senders.length; i++) {
             var sender = senders[i];
             if (sender.track && sender.track.kind === 'video') {
               if ('contentHint' in sender.track) {
-                try { sender.track.contentHint = (kind === 'screen' ? 'detail' : 'motion'); } catch (e) {}
+                try { sender.track.contentHint = 'motion'; } catch (e) {}
               }
+              var settings = sender.track.getSettings ? sender.track.getSettings() : {};
+              var actualW = settings.width || dim.w;
+              var actualH = settings.height || dim.h;
+              // Hard Full HD (1920x1080) or lower cap enforcement via scaleResolutionDownBy
+              var capW = Math.min(1920, dim.w);
+              var capH = Math.min(1080, dim.h);
+              var scaleDown = Math.max(1, Math.max(actualW / capW, actualH / capH));
+
               var p = sender.getParameters();
               if (!p.encodings || !p.encodings.length) p.encodings = [{}];
               p.encodings[0].maxBitrate = maxBitrate;
-              p.encodings[0].maxFramerate = 60;
+              p.encodings[0].maxFramerate = fps;
+              p.encodings[0].scaleResolutionDownBy = Number(scaleDown.toFixed(3));
               p.encodings[0].networkPriority = 'high';
-              p.degradationPreference = 'maintain-resolution';
+              p.degradationPreference = degPref;
               await sender.setParameters(p);
             }
           }
@@ -3192,6 +3522,8 @@
         var cfg = {
           codec: app.tx.codec,
           videoBitrate: app.tx.videoBitrate,
+          defaultMaxRes: app.tx.defaultMaxRes,
+          priorityMode: app.tx.priorityMode,
           previewMode: app.tx.previewMode,
           feeds: app.tx.feeds
             .filter(function (f) { return f.kind === 'camera' || f.kind === 'mic'; })
@@ -3201,6 +3533,8 @@
                 label: f.label,
                 kind: f.kind,
                 sourceValue: f.sourceValue,
+                targetFps: f.targetFps || 60,
+                maxRes: f.maxRes || 1080,
                 muted: f.muted,
                 audioBitrate: f.audioBitrate,
                 audioMode: f.audioMode || 'PURE',
@@ -3257,6 +3591,7 @@
         if (app.rx.peer) { try { app.rx.peer.destroy(); } catch (e) {} app.rx.peer = null; }
         app.rx.connected = false;
         closeAudioDrawer();
+        closeQualityDrawer();
         closeRecordingsDrawer();
       }
 
@@ -3354,6 +3689,8 @@
 
         var bufSel = document.getElementById('rxBufferSelect');
         if (bufSel) bufSel.value = String(app.rx.bufferMs);
+        var dBufSel = document.getElementById('rxDrawerBuffer');
+        if (dBufSel) dBufSel.value = String(app.rx.bufferMs);
         var vRecSel = document.getElementById('rxVideoRecProfile');
         if (vRecSel) vRecSel.value = app.rx.videoRecProfile;
         var aRecSel = document.getElementById('rxAudioRecFormat');
@@ -3378,14 +3715,25 @@
             if (!vf.stream) return;
             var elapsed = now - vf.lastFpsTs;
             if (elapsed >= 900) {
-              vf.fps = Math.round((vf.frameCount * 1000) / elapsed);
+              vf.fps = Number(((vf.frameCount * 1000) / elapsed).toFixed(1));
               vf.frameCount = 0;
               vf.lastFpsTs = now;
             }
+            var targetFps = vf.targetFps || 60;
+            var actualFps = vf.fps || 0;
             var el = document.getElementById('rx-res-' + vf.streamId);
             if (el && vf.videoEl && vf.videoEl.videoWidth > 0) {
-              var cStr = vf.codecName ? (' · ' + vf.codecName) : '';
-              el.textContent = vf.videoEl.videoWidth + 'x' + vf.videoEl.videoHeight + ' · ' + (vf.fps || '--') + 'fps' + cStr;
+              var kStr = vf.rxKbps ? (' · ' + (vf.rxKbps / 1000).toFixed(1) + 'M') : '';
+              el.textContent = actualFps.toFixed(1) + '/' + targetFps + ' FPS · ' + vf.videoEl.videoWidth + 'x' + vf.videoEl.videoHeight + kStr;
+              el.classList.toggle('fps-ok', actualFps >= targetFps * 0.9);
+              el.classList.toggle('fps-warn', actualFps > 0 && actualFps < targetFps * 0.9);
+            }
+            var qTel = document.getElementById('rx-qtel-' + vf.streamId);
+            if (qTel && vf.videoEl && vf.videoEl.videoWidth > 0) {
+              var kStr2 = vf.rxKbps ? (' · ' + vf.rxKbps + ' kbps') : '';
+              qTel.textContent = actualFps.toFixed(1) + '/' + targetFps + ' FPS · ' + vf.videoEl.videoWidth + 'x' + vf.videoEl.videoHeight + kStr2;
+              qTel.classList.toggle('fps-ok', actualFps >= targetFps * 0.9);
+              qTel.classList.toggle('fps-warn', actualFps > 0 && actualFps < targetFps * 0.9);
             }
           });
         }, 1000);
@@ -3399,7 +3747,18 @@
               var activeCodecId = null;
               stats.forEach(function (r) {
                 if (r.type === 'codec') codecs.set(r.id, r.mimeType);
-                if (r.type === 'inbound-rtp' && r.kind === 'video' && r.codecId) activeCodecId = r.codecId;
+                if (r.type === 'inbound-rtp' && r.kind === 'video') {
+                  if (r.codecId) activeCodecId = r.codecId;
+                  if (typeof r.bytesReceived === 'number') {
+                    var ts = r.timestamp || performance.now();
+                    if (vf._lastBytesRx !== undefined && vf._lastRxTs !== undefined && ts > vf._lastRxTs) {
+                      var dt = (ts - vf._lastRxTs) / 1000;
+                      vf.rxKbps = Math.round(((r.bytesReceived - vf._lastBytesRx) * 8) / dt / 1000);
+                    }
+                    vf._lastBytesRx = r.bytesReceived;
+                    vf._lastRxTs = ts;
+                  }
+                }
               });
               if (activeCodecId && codecs.has(activeCodecId)) {
                 vf.codecName = codecs.get(activeCodecId).replace('video/', '').toUpperCase();
@@ -3494,9 +3853,9 @@
             if (msg.type === 'PONG' && msg.ts) {
               app.rx.latencyMs = Math.max(1, Date.now() - msg.ts);
               var lt = document.getElementById('rxLatencyText');
-              if (lt) lt.textContent = app.rx.latencyMs + ' ms';
-            } else if (msg.type === 'MANIFEST') {
+            } else if (msg.type === 'MANIFEST' || msg.type === 'QUALITY_SYNC') {
               app.rx.connected = true;
+              if (msg.globalQuality) syncRxGlobalQualityUi(msg.globalQuality);
               handleRxManifest(msg.streams || []);
             } else if (msg.type === 'LABEL') {
               var mItem = app.rx.manifest.get(msg.streamId);
@@ -3608,12 +3967,15 @@
               streamId: item.streamId,
               label: item.label,
               kind: item.kind || 'camera',
+              targetFps: normalizeTargetFps(item.targetFps || 60),
+              maxRes: normalizeMaxRes(item.maxRes || 1080),
               stream: null,
               call: null,
               el: null,
               videoEl: null,
               box: savedBox ? Object.assign({}, savedBox) : { x: 2, y: 2, w: 48, h: 48, z: ++app.zTop },
               fps: 0,
+              rxKbps: 0,
               frameCount: 0,
               lastFpsTs: performance.now(),
               codecName: '',
@@ -3627,8 +3989,11 @@
           } else if (app.rx.videoFeeds.has(item.streamId)) {
             var vf2 = app.rx.videoFeeds.get(item.streamId);
             vf2.label = item.label;
+            if (item.targetFps) vf2.targetFps = normalizeTargetFps(item.targetFps);
+            if (item.maxRes) vf2.maxRes = normalizeMaxRes(item.maxRes);
             var lbl = vf2.el ? vf2.el.querySelector('.rx-label') : null;
             if (lbl) lbl.textContent = item.label;
+            updateRxVideoHeaderFps(vf2);
           }
 
           if (app.rx.audioChannels.has(item.streamId)) {
@@ -3640,6 +4005,7 @@
         });
 
         renderAudioMixer();
+        if (app.rx.qualityDrawerOpen) renderQualityDrawer();
         updateRxStatus();
       }
 
@@ -3663,12 +4029,15 @@
               streamId: streamId,
               label: label,
               kind: meta.kind || 'camera',
+              targetFps: normalizeTargetFps(meta.targetFps || 60),
+              maxRes: normalizeMaxRes(meta.maxRes || 1080),
               stream: stream,
               call: call,
               el: null,
               videoEl: null,
               box: savedBox ? Object.assign({}, savedBox) : { x: 2, y: 2, w: 48, h: 48, z: ++app.zTop },
               fps: 0,
+              rxKbps: 0,
               frameCount: 0,
               lastFpsTs: performance.now(),
               codecName: '',
@@ -3682,6 +4051,9 @@
           } else {
             vf.stream = stream;
             vf.call = call;
+            if (meta.targetFps) vf.targetFps = normalizeTargetFps(meta.targetFps);
+            if (meta.maxRes) vf.maxRes = normalizeMaxRes(meta.maxRes);
+            updateRxVideoHeaderFps(vf);
             if (vf.videoEl) {
               vf.videoEl.srcObject = stream;
               vf.videoEl.play().catch(function () {});
@@ -3760,6 +4132,7 @@
         }
 
         renderAudioMixer();
+        if (app.rx.qualityDrawerOpen) renderQualityDrawer();
         updateRxStatus();
       }
 
@@ -3848,6 +4221,10 @@
             + '</div>'
             + '<div class="rx-win-head-right">'
               + '<span class="rx-res" id="rx-res-' + vf.streamId + '">SYNCING...</span>'
+              + '<div class="seg-group" title="Toggle Source FPS">'
+                + '<button class="seg-btn rx-fps-30 ' + (vf.targetFps === 30 ? 'active' : '') + '">30</button>'
+                + '<button class="seg-btn rx-fps-60 ' + (vf.targetFps !== 30 ? 'active' : '') + '">60</button>'
+              + '</div>'
             + '</div>'
           + '</div>'
           + '<div class="rx-win-body">'
@@ -3880,6 +4257,11 @@
             unlockAllRxAudio();
           });
         }
+
+        var rxB30 = win.querySelector('.rx-fps-30');
+        var rxB60 = win.querySelector('.rx-fps-60');
+        if (rxB30) rxB30.addEventListener('click', function (e) { e.stopPropagation(); sendRxSourceQuality(vf.streamId, 30, vf.maxRes || 1080); });
+        if (rxB60) rxB60.addEventListener('click', function (e) { e.stopPropagation(); sendRxSourceQuality(vf.streamId, 60, vf.maxRes || 1080); });
 
         canvas.appendChild(win);
         vf.el = win;
@@ -3935,134 +4317,134 @@
             var nt = Math.max(0, Math.min(ch - h, origT + (ev.clientY - startY)));
             vf.box.x = (nl / cw) * 100;
             vf.box.y = (nt / ch) * 100;
-            win.style.transform = 'translate3d(' + nl.toFixed(1) + 'px, ' + nt.toFixed(1) + 'px, 0)';
-          };
-          var onUp = function () {
-            win.classList.remove('active-transform');
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-            setRxLayoutMode('free', false);
-            saveRxState();
-          };
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
+      function updateRxVideoHeaderFps(vf) {
+        if (!vf.el) return;
+        var b30 = vf.el.querySelector('.rx-fps-30');
+        var b60 = vf.el.querySelector('.rx-fps-60');
+        if (b30) b30.classList.toggle('active', vf.targetFps === 30);
+        if (b60) b60.classList.toggle('active', vf.targetFps !== 30);
+      }
+
+      function syncRxGlobalQualityUi(gq) {
+        if (!gq) return;
+        app.rx.globalQuality = Object.assign({}, app.rx.globalQuality, gq);
+        var bEl = document.getElementById('rxGlobalBitrate');
+        var rEl = document.getElementById('rxGlobalMaxRes');
+        var pEl = document.getElementById('rxGlobalPriority');
+        var cEl = document.getElementById('rxGlobalCodec');
+        if (bEl && gq.videoBitrate) bEl.value = String(gq.videoBitrate);
+        if (rEl && gq.defaultMaxRes) rEl.value = String(gq.defaultMaxRes);
+        if (pEl && gq.priorityMode) pEl.value = gq.priorityMode;
+        if (cEl && gq.codec) cEl.value = gq.codec;
+      }
+
+      function sendRxGlobalQuality() {
+        var bEl = document.getElementById('rxGlobalBitrate');
+        var rEl = document.getElementById('rxGlobalMaxRes');
+        var pEl = document.getElementById('rxGlobalPriority');
+        var cEl = document.getElementById('rxGlobalCodec');
+        var payload = {
+          type: 'SET_GLOBAL_QUALITY',
+          videoBitrate: bEl ? parseInt(bEl.value, 10) : app.rx.globalQuality.videoBitrate,
+          defaultMaxRes: rEl ? parseInt(rEl.value, 10) : app.rx.globalQuality.defaultMaxRes,
+          priorityMode: pEl ? pEl.value : app.rx.globalQuality.priorityMode,
+          codec: cEl ? cEl.value : app.rx.globalQuality.codec
         };
-
-        win.querySelector('.rx-win-head').addEventListener('pointerdown', startDrag);
-        win.querySelector('.rx-win-body').addEventListener('pointerdown', startDrag);
-
-        win.querySelectorAll('.rh').forEach(function (handle) {
-          handle.addEventListener('pointerdown', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            win.classList.add('active-transform');
-            var dir = handle.dataset.dir;
-            var canvas = document.getElementById('rx-canvas');
-            var cw = canvas.clientWidth;
-            var ch = canvas.clientHeight;
-            var startX = e.clientX;
-            var startY = e.clientY;
-            var oL = (vf.box.x / 100) * cw;
-            var oT = (vf.box.y / 100) * ch;
-            var oW = (vf.box.w / 100) * cw;
-            var oH = (vf.box.h / 100) * ch;
-            var minW = 180;
-            var minH = 100;
-
-            var onMove = function (ev) {
-              var dx = ev.clientX - startX;
-              var dy = ev.clientY - startY;
-              var nl = oL, nt = oT, nw = oW, nh = oH;
-
-              if (dir.indexOf('e') !== -1) nw = Math.max(minW, Math.min(cw - oL, oW + dx));
-              if (dir.indexOf('s') !== -1) nh = Math.max(minH, Math.min(ch - oT, oH + dy));
-              if (dir.indexOf('w') !== -1) {
-                var clampedDx = Math.max(-oL, Math.min(oW - minW, dx));
-                nl = oL + clampedDx;
-                nw = oW - clampedDx;
-              }
-              if (dir.indexOf('n') !== -1) {
-                var clampedDy = Math.max(-oT, Math.min(oH - minH, dy));
-                nt = oT + clampedDy;
-                nh = oH - clampedDy;
-              }
-
-              vf.box.x = (nl / cw) * 100;
-              vf.box.y = (nt / ch) * 100;
-              vf.box.w = (nw / cw) * 100;
-              vf.box.h = (nh / ch) * 100;
-              win.style.width = vf.box.w.toFixed(3) + '%';
-              win.style.height = vf.box.h.toFixed(3) + '%';
-              win.style.transform = 'translate3d(' + nl.toFixed(1) + 'px, ' + nt.toFixed(1) + 'px, 0)';
-            };
-            var onUp = function () {
-              win.classList.remove('active-transform');
-              window.removeEventListener('pointermove', onMove);
-              window.removeEventListener('pointerup', onUp);
-              setRxLayoutMode('free', false);
-              saveRxState();
-            };
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-          });
-        });
-      }
-
-      function setRxLayoutMode(mode, save) {
-        app.rx.layoutMode = mode;
-        var map = { grid: 'btnPresetGrid', focus: 'btnPresetFocus', side: 'btnPresetSide', free: 'btnPresetFree' };
-        Object.keys(map).forEach(function (k) {
-          var b = document.getElementById(map[k]);
-          if (b) b.classList.toggle('btn-active', k === mode);
-        });
-        if (save) saveRxState();
-      }
-
-      function applyRxPreset(preset, save) {
-        setRxLayoutMode(preset, false);
-        var vidFeeds = Array.from(app.rx.videoFeeds.values());
-        var n = vidFeeds.length;
-        if (n === 0) return;
-
-        if (preset === 'grid') {
-          var cols = Math.ceil(Math.sqrt(n));
-          var rows = Math.ceil(n / cols);
-          var w = 100 / cols;
-          var h = 100 / rows;
-          vidFeeds.forEach(function (f, i) {
-            f.box.x = (i % cols) * w;
-            f.box.y = Math.floor(i / cols) * h;
-            f.box.w = w;
-            f.box.h = h;
-            applyVideoBoxTransform(f);
-          });
-        } else if (preset === 'focus') {
-          if (n === 1) {
-            vidFeeds[0].box.x = 0; vidFeeds[0].box.y = 0; vidFeeds[0].box.w = 100; vidFeeds[0].box.h = 100;
-            applyVideoBoxTransform(vidFeeds[0]);
-          } else {
-            vidFeeds[0].box.x = 0; vidFeeds[0].box.y = 0; vidFeeds[0].box.w = 70; vidFeeds[0].box.h = 100;
-            applyVideoBoxTransform(vidFeeds[0]);
-            var sh = 100 / (n - 1);
-            for (var i = 1; i < n; i++) {
-              vidFeeds[i].box.x = 70;
-              vidFeeds[i].box.y = (i - 1) * sh;
-              vidFeeds[i].box.w = 30;
-              vidFeeds[i].box.h = sh;
-              applyVideoBoxTransform(vidFeeds[i]);
-            }
-          }
-        } else if (preset === 'side') {
-          var sw = 100 / n;
-          vidFeeds.forEach(function (f, i) {
-            f.box.x = i * sw;
-            f.box.y = 0;
-            f.box.w = sw;
-            f.box.h = 100;
-            applyVideoBoxTransform(f);
-          });
+        app.rx.globalQuality = Object.assign({}, app.rx.globalQuality, payload);
+        if (app.rx.conn && app.rx.conn.open) {
+          try { app.rx.conn.send(payload); } catch (e) {}
+          showToast('QUALITY SYNCED TO HOST', true, 1600);
         }
-        if (save) saveRxState();
+      }
+
+      function sendRxSourceQuality(streamId, targetFps, maxRes) {
+        var vf = app.rx.videoFeeds.get(streamId);
+        if (!vf) return;
+        vf.targetFps = normalizeTargetFps(targetFps);
+        vf.maxRes = normalizeMaxRes(maxRes);
+        updateRxVideoHeaderFps(vf);
+        if (app.rx.qualityDrawerOpen) renderQualityDrawer();
+        if (app.rx.conn && app.rx.conn.open) {
+          try {
+            app.rx.conn.send({
+              type: 'SET_SOURCE_QUALITY',
+              streamId: streamId,
+              targetFps: vf.targetFps,
+              maxRes: vf.maxRes
+            });
+          } catch (e) {}
+          showToast(vf.label + ' -> ' + vf.maxRes + 'P ' + vf.targetFps + ' FPS', true, 1600);
+        }
+      }
+
+      function openQualityDrawer() {
+        app.rx.qualityDrawerOpen = true;
+        renderQualityDrawer();
+        var bd = document.getElementById('quality-drawer-backdrop');
+        if (bd) bd.classList.remove('hidden');
+        var bt = document.getElementById('btnQualityTab');
+        if (bt) bt.classList.add('btn-active');
+      }
+
+      function closeQualityDrawer() {
+        app.rx.qualityDrawerOpen = false;
+        var bd = document.getElementById('quality-drawer-backdrop');
+        if (bd) bd.classList.add('hidden');
+        var bt = document.getElementById('btnQualityTab');
+        if (bt) bt.classList.remove('btn-active');
+      }
+
+      function renderQualityDrawer() {
+        syncRxGlobalQualityUi(app.rx.globalQuality);
+        var dBuf = document.getElementById('rxDrawerBuffer');
+        if (dBuf) dBuf.value = String(app.rx.bufferMs);
+
+        var list = document.getElementById('qualitySourceList');
+        if (!list) return;
+        var feeds = Array.from(app.rx.videoFeeds.values());
+        if (feeds.length === 0) {
+          list.innerHTML = '<div style="text-align:center; color:var(--ink-muted); padding:20px 0;">NO VIDEO STREAMS</div>';
+          return;
+        }
+        list.innerHTML = '';
+        feeds.forEach(function (vf) {
+          var card = document.createElement('div');
+          card.className = 'qual-card';
+          var w = (vf.videoEl && vf.videoEl.videoWidth) || 0;
+          var h = (vf.videoEl && vf.videoEl.videoHeight) || 0;
+          var telText = w > 0
+            ? ((vf.fps || 0).toFixed(1) + '/' + (vf.targetFps || 60) + ' FPS · ' + w + 'x' + h + (vf.rxKbps ? (' · ' + vf.rxKbps + ' kbps') : ''))
+            : 'SYNCING...';
+          card.innerHTML = ''
+            + '<div class="qual-row">'
+              + '<span class="font-bold" style="font-size:11px;">' + escapeHtml(vf.label) + '</span>'
+              + '<span class="tx-telemetry" id="rx-qtel-' + vf.streamId + '">' + telText + '</span>'
+            + '</div>'
+            + '<div class="qual-row">'
+              + '<div style="display:flex; align-items:center; gap:6px;">'
+                + '<span class="qual-label">FPS</span>'
+                + '<div class="seg-group">'
+                  + '<button class="seg-btn q-fps-30 ' + (vf.targetFps === 30 ? 'active' : '') + '">30 FPS</button>'
+                  + '<button class="seg-btn q-fps-60 ' + (vf.targetFps !== 30 ? 'active' : '') + '">60 FPS</button>'
+                + '</div>'
+              + '</div>'
+              + '<div style="display:flex; align-items:center; gap:6px;">'
+                + '<span class="qual-label">MAX RES</span>'
+                + '<select class="select select-xs q-res-sel">'
+                  + '<option value="1080"' + ((vf.maxRes || 1080) === 1080 ? ' selected' : '') + '>1080P MAX</option>'
+                  + '<option value="720"' + (vf.maxRes === 720 ? ' selected' : '') + '>720P</option>'
+                  + '<option value="540"' + (vf.maxRes === 540 ? ' selected' : '') + '>540P</option>'
+                + '</select>'
+              + '</div>'
+            + '</div>';
+          var b30 = card.querySelector('.q-fps-30');
+          var b60 = card.querySelector('.q-fps-60');
+          var rSel = card.querySelector('.q-res-sel');
+          if (b30) b30.addEventListener('click', function () { sendRxSourceQuality(vf.streamId, 30, vf.maxRes || 1080); });
+          if (b60) b60.addEventListener('click', function () { sendRxSourceQuality(vf.streamId, 60, vf.maxRes || 1080); });
+          if (rSel) rSel.addEventListener('change', function () { sendRxSourceQuality(vf.streamId, vf.targetFps || 60, parseInt(rSel.value, 10)); });
+          list.appendChild(card);
+        });
       }
 
       /* Audio Drawer & Lazy Metering */
@@ -4257,6 +4639,7 @@
         document.body.classList.toggle('ui-hidden', hidden);
         if (hidden) {
           closeAudioDrawer();
+          closeQualityDrawer();
           closeRecordingsDrawer();
           showToast('UI HIDDEN — PRESS H TO RESTORE', false, 1500);
         }
@@ -4829,8 +5212,8 @@
         bind('btnTxPreview', 'click', cycleTxPreviewMode);
         bind('txCodec', 'change', onTxEncodingChange);
         bind('txQuality', 'change', onTxEncodingChange);
-
-        var submitTxJoin = function () {
+        bind('txMaxRes', 'change', onTxEncodingChange);
+        bind('txPriority', 'change', onTxEncodingChange);
           var inp = document.getElementById('txJoinCodeInput');
           var code = normalizeRoomCode(inp ? inp.value : '');
           if (!code || code.length < 5) { showToast('ENTER A 5-DIGIT ROOM CODE'); if (inp) inp.focus(); return; }
@@ -4881,26 +5264,26 @@
         bind('btnRxEmptyAudio', 'click', openAudioDrawer);
 
         bind('rxBufferSelect', 'change', function (e) {
-          applyJitterBufferToAllActive(parseInt(e.target.value, 10) || 350);
+          var ms = parseInt(e.target.value, 10) || 350;
+          var dBuf = document.getElementById('rxDrawerBuffer');
+          if (dBuf) dBuf.value = String(ms);
+          applyJitterBufferToAllActive(ms);
           showToast('BUFFER SET TO ' + app.rx.bufferMs + 'ms', true, 1400);
         });
-        bind('rxVideoRecProfile', 'change', function (e) {
-          app.rx.videoRecProfile = e.target.value;
-          saveRxState();
+        bind('rxDrawerBuffer', 'change', function (e) {
+          var ms = parseInt(e.target.value, 10) || 350;
+          var tBuf = document.getElementById('rxBufferSelect');
+          if (tBuf) tBuf.value = String(ms);
+          applyJitterBufferToAllActive(ms);
+          showToast('BUFFER SET TO ' + app.rx.bufferMs + 'ms', true, 1400);
         });
-        bind('rxAudioRecFormat', 'change', function (e) {
-          app.rx.audioRecFormat = e.target.value;
-          saveRxState();
-        });
-
-        bind('btnPresetGrid', 'click', function () { applyRxPreset('grid', true); });
-        bind('btnPresetFocus', 'click', function () { applyRxPreset('focus', true); });
-        bind('btnPresetSide', 'click', function () { applyRxPreset('side', true); });
-        bind('btnPresetFree', 'click', function () { setRxLayoutMode('free', true); });
-
-        bind('btnAudioTab', 'click', openAudioDrawer);
-        bind('btnCloseAudioDrawer', 'click', closeAudioDrawer);
-        bind('audio-drawer-backdrop', 'click', function (e) { if (e.target === e.currentTarget) closeAudioDrawer(); });
+        bind('btnQualityTab', 'click', openQualityDrawer);
+        bind('btnCloseQualityDrawer', 'click', closeQualityDrawer);
+        bind('quality-drawer-backdrop', 'click', function (e) { if (e.target === e.currentTarget) closeQualityDrawer(); });
+        bind('rxGlobalBitrate', 'change', sendRxGlobalQuality);
+        bind('rxGlobalMaxRes', 'change', sendRxGlobalQuality);
+        bind('rxGlobalPriority', 'change', sendRxGlobalQuality);
+        bind('rxGlobalCodec', 'change', sendRxGlobalQuality);
 
         bind('masterMuteChk', 'change', function (e) { onMasterEnabledChange(e.target.checked); });
         bind('masterFader', 'input', function (e) { onMasterVolumeInput(e.target.value); });
@@ -4939,7 +5322,7 @@
           if (e.key === 'h' || e.key === 'H') toggleHideUI();
           if (e.key === 'Escape') {
             if (document.body.classList.contains('ui-hidden')) toggleHideUI(false);
-            else { closeAudioDrawer(); closeRecordingsDrawer(); }
+            else { closeAudioDrawer(); closeQualityDrawer(); closeRecordingsDrawer(); }
           }
         });
 
