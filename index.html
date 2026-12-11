@@ -385,7 +385,7 @@
       gap: 8px;
       background: #0D0D12;
     }
-    .tx-tile-media video { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .tx-tile-media video { width: 100%; height: 100%; object-fit: contain; display: block; transform: translateZ(0); }
     .tile-overlay {
       position: absolute;
       inset: 0;
@@ -535,7 +535,7 @@
       align-items: center;
       justify-content: center;
     }
-    .rx-win-body video { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+    .rx-win-body video { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; transform: translateZ(0); }
     .rx-win-body iframe, .yt-player-slot { width: 100%; height: 100%; border: 0; display: block; background: #000000; }
 
     .iframe-drag-shield {
@@ -855,9 +855,13 @@
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="1"/></svg>
           BACK CAM
         </button>
+        <button id="btnAddObsVcam" type="button" class="btn btn-red" title="Auto-detect OBS Virtual Camera or next unlocked camera">
+          OBS / VCAM
+        </button>
         <select id="txCameraPicker" class="select select-xs" style="max-width:165px;" title="Select Camera or OBS Virtual Camera">
           <option value="">CAMERA / OBS...</option>
         </select>
+        <button id="btnRefreshDevices" type="button" class="btn btn-icon-xs" title="Refresh Camera & Mic List">↻</button>
         <button id="btnAddPickerCam" type="button" class="btn">ADD CAM</button>
         <div class="divider"></div>
         <button id="btnAddScreen" type="button" class="btn">
@@ -873,13 +877,14 @@
       <div class="bar-group">
         <select id="txBitrate" class="select select-xs" title="Video Bitrate">
           <option value="4000000">4M ECO</option>
-          <option value="7000000" selected>7M STD</option>
-          <option value="10000000">10M HQ</option>
+          <option value="7000000">7M STD</option>
+          <option value="10000000" selected>10M HQ</option>
           <option value="14000000">14M MAX</option>
         </select>
         <select id="txPriorityMode" class="select select-xs" title="Encoder Priority">
           <option value="FPS_LOCK" selected>FPS LOCK</option>
           <option value="SHARP_1080P">SHARP 1080P</option>
+          <option value="BALANCED">BALANCED</option>
         </select>
         <select id="txCodec" class="select select-xs" title="Video Codec">
           <option value="H264" selected>H.264 HW</option>
@@ -900,13 +905,13 @@
 
       <div id="tx-empty" class="tx-empty">
         <div class="tx-quick-grid">
+          <button id="btnCardObsVcam" type="button" class="tx-quick-card" style="border-color:rgba(225,6,0,0.55);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="1"/></svg>
+            OBS / VCAM
+          </button>
           <button id="btnCardFrontCam" type="button" class="tx-quick-card">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="1"/></svg>
             FRONT CAM
-          </button>
-          <button id="btnCardBackCam" type="button" class="tx-quick-card">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="1"/></svg>
-            BACK CAM
           </button>
           <button id="btnCardScreen" type="button" class="tx-quick-card">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="1"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
@@ -1029,13 +1034,14 @@
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <select id="rxGlobalBitrate" class="select select-xs" style="flex:1;">
                 <option value="4000000">4M ECO</option>
-                <option value="7000000" selected>7M STD</option>
-                <option value="10000000">10M HQ</option>
+                <option value="7000000">7M STD</option>
+                <option value="10000000" selected>10M HQ</option>
                 <option value="14000000">14M MAX</option>
               </select>
               <select id="rxGlobalPriority" class="select select-xs" style="flex:1;">
                 <option value="FPS_LOCK" selected>FPS LOCK</option>
                 <option value="SHARP_1080P">SHARP 1080P</option>
+                <option value="BALANCED">BALANCED</option>
               </select>
               <select id="rxGlobalCodec" class="select select-xs" style="flex:1;">
                 <option value="H264" selected>H.264 HW</option>
@@ -1048,9 +1054,9 @@
           <div class="audio-strip">
             <span class="section-label">RECEIVER JITTER BUFFER</span>
             <select id="rxBufferSel" class="select select-xs" style="width:100%;">
-              <option value="100">100ms LOW LATENCY</option>
-              <option value="350" selected>350ms HQ SMOOTH (DEFAULT)</option>
-              <option value="600">600ms ULTRA SMOOTH</option>
+              <option value="60">60ms LOW LATENCY</option>
+              <option value="180" selected>180ms 60FPS HQ (DEFAULT)</option>
+              <option value="400">400ms ULTRA SMOOTH</option>
             </select>
           </div>
 
@@ -1308,7 +1314,7 @@
           roomCode: '',
           peer: null,
           signalReady: false,
-          videoBitrate: 7000000,
+          videoBitrate: 10000000,
           priorityMode: 'FPS_LOCK',
           codec: 'H264',
           previewMode: 'ON',
@@ -1326,8 +1332,8 @@
           conn: null,
           connected: false,
           stage: 'READY',
-          bufferMs: 350,
-          globalQuality: { videoBitrate: 7000000, priorityMode: 'FPS_LOCK', codec: 'H264' },
+          bufferMs: 180,
+          globalQuality: { videoBitrate: 10000000, priorityMode: 'FPS_LOCK', codec: 'H264' },
           videoRecProfile: 'mp4_h264',
           audioRecFormat: 'opus_hq',
           pendingRemuxCount: 0,
@@ -1351,7 +1357,7 @@
           tiles: new Map(),
           audioChannels: new Map(),
           ytAudioChannels: new Map(),
-          saved: { layoutMode: 'grid', bufferMs: 350, videoRecProfile: 'mp4_h264', audioRecFormat: 'opus_hq', masterVolume: 100, masterEnabled: true, boxes: {}, audio: {}, ytSources: [] },
+          saved: { layoutMode: 'grid', bufferMs: 180, videoRecProfile: 'mp4_h264', audioRecFormat: 'opus_hq', masterVolume: 100, masterEnabled: true, boxes: {}, audio: {}, ytSources: [] },
           isRecordingAll: false,
           recAllStart: 0,
           recAllTimer: null,
@@ -1378,11 +1384,42 @@
         return v + '% (' + (db >= 0 ? '+' : '') + db.toFixed(1) + ' dB)';
       }
 
-      function safeEnhanceOpusSdp(sdp, audioBps, audioStandard) {
+      function safeEnhanceOpusSdp(sdp, audioBps, audioStandard, videoBitrateBps) {
         try {
           var std = audioStandard || 'OPUS_510K';
           var aBps = clampAudioBps(audioBps);
+          var vKbps = Math.max(2500, Math.round((videoBitrateBps || app.tx.videoBitrate || 10000000) / 1000));
+          var startKbps = Math.min(6000, vKbps);
           var lines = sdp.split('\r\n');
+
+          // Inject video GCC start/min/max bitrate & b=AS into m=video section so 60fps ramps immediately
+          var inVideo = false;
+          var hasBas = false;
+          var videoInsertIdx = -1;
+          for (var v = 0; v < lines.length; v++) {
+            if (lines[v].indexOf('m=video ') === 0) {
+              inVideo = true;
+              hasBas = false;
+              videoInsertIdx = v + 1;
+            } else if (lines[v].indexOf('m=') === 0) {
+              if (inVideo && !hasBas && videoInsertIdx !== -1) {
+                lines.splice(videoInsertIdx, 0, 'b=AS:' + vKbps);
+                v++;
+              }
+              inVideo = false;
+            } else if (inVideo) {
+              if (lines[v].indexOf('c=IN ') === 0) videoInsertIdx = v + 1;
+              if (lines[v].indexOf('b=AS:') === 0) { lines[v] = 'b=AS:' + vKbps; hasBas = true; }
+              if (lines[v].indexOf('a=fmtp:') === 0 && lines[v].indexOf('apt=') === -1) {
+                lines[v] = lines[v].replace(/;?\s*x-google-(start|min|max)-bitrate=\d+/gi, '')
+                  + ';x-google-start-bitrate=' + startKbps + ';x-google-min-bitrate=2500;x-google-max-bitrate=' + vKbps;
+              }
+            }
+          }
+          if (inVideo && !hasBas && videoInsertIdx !== -1) {
+            lines.splice(videoInsertIdx, 0, 'b=AS:' + vKbps);
+          }
+
           if (std === 'G722') {
             var g722Pt = null;
             for (var g = 0; g < lines.length; g++) {
@@ -1406,7 +1443,7 @@
             var om = lines[i].match(/^a=rtpmap:(\d+)\s+opus\/48000/i);
             if (om) { opusPt = om[1]; break; }
           }
-          if (!opusPt) return sdp;
+          if (!opusPt) return lines.join('\r\n');
           var fmtpPrefix = 'a=fmtp:' + opusPt + ' ';
           var cbrVal = std === 'OPUS_510K' ? 1 : 0;
           var opusParams = 'stereo=1;sprop-stereo=1;maxplaybackrate=48000;usedtx=0;useinbandfec=1;cbr=' + cbrVal + ';maxaveragebitrate=' + aBps;
@@ -1416,7 +1453,7 @@
               return lines.join('\r\n');
             }
           }
-          return sdp;
+          return lines.join('\r\n');
         } catch (e) { return sdp; }
       }
 
@@ -1428,13 +1465,16 @@
           if (!caps || !caps.codecs) return;
           var targetMime = 'video/' + (codecPref || 'H264').toLowerCase();
           var preferred = [];
+          var helpers = [];
           var rest = [];
           for (var i = 0; i < caps.codecs.length; i++) {
-            if (caps.codecs[i].mimeType.toLowerCase() === targetMime) preferred.push(caps.codecs[i]);
+            var mime = caps.codecs[i].mimeType.toLowerCase();
+            if (mime === targetMime) preferred.push(caps.codecs[i]);
+            else if (mime === 'video/rtx' || mime === 'video/red' || mime === 'video/ulpfec') helpers.push(caps.codecs[i]);
             else rest.push(caps.codecs[i]);
           }
           if (preferred.length === 0) return;
-          var ordered = preferred.concat(rest);
+          var ordered = preferred.concat(helpers, rest);
           var transceivers = pc.getTransceivers();
           for (var t = 0; t < transceivers.length; t++) {
             var tr = transceivers[t];
@@ -1446,24 +1486,17 @@
       }
 
       /* =========================================================================
-         4. CAMERA & STUDIO MICROPHONE ACQUISITION
+         4. CAMERA & STUDIO MICROPHONE ACQUISITION (OBS VCAM + 60FPS CASCADE)
          ========================================================================= */
-      async function acquireCameraStream(sourceValue, includeAudio, targetFps, maxRes) {
-        var fps = targetFps === 30 ? 30 : 60;
-        var hCap = maxRes === 540 ? 540 : (maxRes === 720 ? 720 : 1080);
-        var wCap = maxRes === 540 ? 960 : (maxRes === 720 ? 1280 : 1920);
+      function isVirtualCamLabel(label) {
+        var s = String(label || '').toLowerCase();
+        return s.indexOf('obs') !== -1 || s.indexOf('virtual') !== -1 || s.indexOf('vcam') !== -1
+          || s.indexOf('ndi') !== -1 || s.indexOf('camo') !== -1 || s.indexOf('manycam') !== -1
+          || s.indexOf('snap') !== -1 || s.indexOf('droidcam') !== -1 || s.indexOf('iriun') !== -1
+          || s.indexOf('loopback') !== -1 || s.indexOf('splitcam') !== -1;
+      }
 
-        var target = {};
-        if (sourceValue === 'facing:user') target.facingMode = { ideal: 'user' };
-        else if (sourceValue === 'facing:environment') target.facingMode = { ideal: 'environment' };
-        else if (sourceValue && sourceValue !== 'default') target.deviceId = { ideal: sourceValue };
-
-        var tiers = [
-          Object.assign({}, target, { width: { ideal: wCap, max: 1920 }, height: { ideal: hCap, max: 1080 }, frameRate: { ideal: fps, max: 60 } }),
-          Object.assign({}, target, { width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30, max: 60 } }),
-          sourceValue === 'facing:user' ? { facingMode: 'user' } : (sourceValue === 'facing:environment' ? { facingMode: 'environment' } : (sourceValue && sourceValue !== 'default' ? { deviceId: sourceValue } : true))
-        ];
-
+      async function tryAcquireByTiers(tiers, includeAudio) {
         var lastErr = null;
         for (var i = 0; i < tiers.length; i++) {
           try {
@@ -1482,6 +1515,75 @@
           }
         }
         throw lastErr || new Error('Camera unavailable');
+      }
+
+      function buildDeviceTiers(devId, targetFps, maxRes) {
+        var fps = targetFps === 30 ? 30 : 60;
+        var hCap = maxRes === 540 ? 540 : (maxRes === 720 ? 720 : 1080);
+        var wCap = maxRes === 540 ? 960 : (maxRes === 720 ? 1280 : 1920);
+        var tiers = [];
+        // Never pass facingMode when deviceId is specified!
+        if (fps === 60) {
+          tiers.push({ deviceId: { exact: devId }, width: { ideal: wCap }, height: { ideal: hCap }, frameRate: { min: 50, ideal: 60, max: 60 } });
+        }
+        tiers.push({ deviceId: { exact: devId }, width: { ideal: wCap }, height: { ideal: hCap }, frameRate: { ideal: fps } });
+        tiers.push({ deviceId: { exact: devId }, frameRate: { ideal: fps } });
+        tiers.push({ deviceId: { exact: devId } });
+        tiers.push({ deviceId: { ideal: devId } });
+        return tiers;
+      }
+
+      async function acquireCameraStream(sourceValue, includeAudio, targetFps, maxRes, mode) {
+        var fps = targetFps === 30 ? 30 : 60;
+        var hCap = maxRes === 540 ? 540 : (maxRes === 720 ? 720 : 1080);
+        var wCap = maxRes === 540 ? 960 : (maxRes === 720 ? 1280 : 1920);
+
+        if (mode === 'vcam') {
+          await refreshTxDevices();
+          var cams = app.tx.devices.video || [];
+          var ordered = [];
+          for (var i = 0; i < cams.length; i++) {
+            if (isVirtualCamLabel(cams[i].label)) ordered.push(cams[i]);
+          }
+          for (var j = 0; j < cams.length; j++) {
+            if (!isVirtualCamLabel(cams[j].label)) ordered.push(cams[j]);
+          }
+          var lastVErr = null;
+          for (var k = 0; k < ordered.length; k++) {
+            var d = ordered[k];
+            if (!d.deviceId) continue;
+            try {
+              var s = await tryAcquireByTiers(buildDeviceTiers(d.deviceId, fps, maxRes), includeAudio);
+              await refreshTxDevices();
+              return s;
+            } catch (err) {
+              lastVErr = err;
+              if (err && err.name === 'NotAllowedError') throw err;
+            }
+          }
+          if (ordered.length === 0) {
+            return await tryAcquireByTiers([{ width: { ideal: wCap }, height: { ideal: hCap }, frameRate: { ideal: fps } }, true], includeAudio);
+          }
+          throw lastVErr || new Error('No unlocked camera or OBS Virtual Camera found');
+        }
+
+        var isFacing = sourceValue === 'facing:user' || sourceValue === 'facing:environment';
+        if (!isFacing && sourceValue && sourceValue !== 'default') {
+          return await tryAcquireByTiers(buildDeviceTiers(sourceValue, fps, maxRes), includeAudio);
+        }
+
+        var target = {};
+        if (sourceValue === 'facing:user') target.facingMode = { ideal: 'user' };
+        else if (sourceValue === 'facing:environment') target.facingMode = { ideal: 'environment' };
+
+        var facingTiers = [];
+        if (fps === 60) {
+          facingTiers.push(Object.assign({}, target, { width: { ideal: wCap, max: 1920 }, height: { ideal: hCap, max: 1080 }, frameRate: { min: 50, ideal: 60, max: 60 } }));
+        }
+        facingTiers.push(Object.assign({}, target, { width: { ideal: wCap, max: 1920 }, height: { ideal: hCap, max: 1080 }, frameRate: { ideal: fps } }));
+        facingTiers.push(Object.assign({}, target, { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }));
+        facingTiers.push(sourceValue === 'facing:user' ? { facingMode: 'user' } : (sourceValue === 'facing:environment' ? { facingMode: 'environment' } : true));
+        return await tryAcquireByTiers(facingTiers, includeAudio);
       }
 
       function buildAudioConstraints(deviceId, audioMode) {
@@ -1551,11 +1653,16 @@
         }
 
         if (app.tx.telemetryTimer) clearInterval(app.tx.telemetryTimer);
-        app.tx.telemetryTimer = setInterval(updateTxTelemetryDom, 1000);
+        app.tx.telemetryTimer = setInterval(updateTxTelemetryDom, 1500);
         if (app.tx.statsTimer) clearInterval(app.tx.statsTimer);
         app.tx.statsTimer = setInterval(pollTxStats, 3000);
 
         refreshTxDevices();
+        try {
+          if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === 'function') {
+            navigator.mediaDevices.addEventListener('devicechange', refreshTxDevices);
+          }
+        } catch (e) {}
         if (app.peerJsReady) startTxPeer(code);
       }
 
@@ -1705,9 +1812,9 @@
             var prev = picker.value;
             var opts = ['<option value="">CAMERA / OBS...</option>'];
             app.tx.devices.video.forEach(function (d, i) {
-              if (d.deviceId) {
-                opts.push('<option value="' + escapeHtml(d.deviceId) + '">' + escapeHtml(d.label || ('Camera ' + (i + 1))) + '</option>');
-              }
+              var val = d.deviceId || ('idx:' + i);
+              var lbl = d.label ? d.label : ('Camera ' + (i + 1) + ' (click to unlock)');
+              opts.push('<option value="' + escapeHtml(val) + '">' + escapeHtml(lbl) + '</option>');
             });
             picker.innerHTML = opts.join('');
             if (prev) picker.value = prev;
@@ -1717,28 +1824,44 @@
       }
 
       async function addCameraFeed(preset) {
-        showToast('REQUESTING CAMERA...', false, 1500);
+        var mode = (preset && preset.mode) || 'auto';
+        showToast(mode === 'vcam' ? 'SCANNING OBS / VIRTUAL CAM...' : 'REQUESTING CAMERA...', false, 1500);
         try {
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             throw new Error('Camera API requires HTTPS or localhost');
           }
           var cams = app.tx.feeds.filter(function (f) { return f.kind === 'camera'; });
           var sourceValue = (preset && preset.sourceValue) || (cams.length === 0 ? 'facing:environment' : 'facing:user');
+          if (sourceValue && sourceValue.indexOf('idx:') === 0) {
+            mode = 'vcam';
+            sourceValue = '';
+          }
           var targetFps = (preset && preset.targetFps === 30) ? 30 : 60;
           var maxRes = (preset && preset.maxRes) || 1080;
 
-          var stream = await acquireCameraStream(sourceValue, true, targetFps, maxRes);
+          var stream;
+          try {
+            stream = await acquireCameraStream(sourceValue, true, targetFps, maxRes, mode);
+          } catch (firstErr) {
+            if (firstErr && (firstErr.name === 'NotReadableError' || firstErr.name === 'AbortError') && mode !== 'vcam') {
+              showToast('CAMERA LOCKED BY ANOTHER APP — TRYING OBS / NEXT CAM...', false, 2600);
+              stream = await acquireCameraStream('', true, targetFps, maxRes, 'vcam');
+            } else {
+              throw firstErr;
+            }
+          }
           await refreshTxDevices();
 
           var vt = stream.getVideoTracks()[0];
           if (vt && 'contentHint' in vt) { try { vt.contentHint = 'motion'; } catch (e) {} }
           var st = (vt && vt.getSettings) ? vt.getSettings() : {};
+          var trackLabel = (vt && vt.label) ? vt.label.slice(0, 18).toUpperCase() : ('CAM ' + (cams.length + 1));
           registerTxFeed({
             streamId: (preset && preset.streamId) || uid('cam'),
-            label: (preset && preset.label) || ('CAM ' + (cams.length + 1)),
+            label: (preset && preset.label) || trackLabel,
             kind: 'camera',
             stream: stream,
-            sourceValue: sourceValue || st.deviceId || 'facing:environment',
+            sourceValue: st.deviceId || sourceValue || 'facing:environment',
             facing: st.facingMode || (sourceValue === 'facing:user' ? 'user' : 'environment'),
             targetFps: targetFps,
             maxRes: maxRes,
@@ -1747,11 +1870,11 @@
             revoked: false,
             audioBitrate: clampAudioBps((preset && preset.audioBitrate) || 192000)
           });
-          showToast('CAMERA ADDED', true, 1600);
+          showToast('CAMERA ADDED: ' + trackLabel, true, 1600);
         } catch (err) {
           if (err && (err.name === 'NotReadableError' || err.name === 'AbortError')) {
             document.getElementById('tx-hw-notice').classList.remove('hidden');
-            showToast('CAMERA HARDWARE BUSY', false, 3000);
+            showToast('CAMERA LOCKED BY ANOTHER APP — START OBS VIRTUAL CAMERA', false, 3500);
           } else {
             var msg = (err && err.message) ? err.message : 'Permission denied';
             showToast('CAMERA ERROR: ' + msg, false, 3500);
@@ -1763,12 +1886,12 @@
       async function addPickerCameraFeed() {
         var picker = document.getElementById('txCameraPicker');
         var devId = picker ? picker.value : '';
-        var label = 'CAM ' + (app.tx.feeds.filter(function (f) { return f.kind === 'camera'; }).length + 1);
+        var label = '';
         if (devId && picker && picker.selectedOptions && picker.selectedOptions[0]) {
           var txt = picker.selectedOptions[0].textContent.trim();
-          if (txt && txt.indexOf('CAMERA / OBS') === -1) label = txt.slice(0, 18).toUpperCase();
+          if (txt && txt.indexOf('CAMERA / OBS') === -1 && txt.indexOf('click to unlock') === -1) label = txt.slice(0, 18).toUpperCase();
         }
-        await addCameraFeed({ sourceValue: devId || 'facing:environment', label: label });
+        await addCameraFeed({ sourceValue: devId || '', label: label, mode: devId ? 'device' : 'vcam' });
       }
 
       async function addScreenFeed() {
@@ -2454,11 +2577,11 @@
             maxRes: feed.maxRes || 1080
           }
         };
-        if (!rawFallback) opts.sdpTransform = function (sdp) { return safeEnhanceOpusSdp(sdp, feed.audioBitrate, feed.audioStandard); };
+        if (!rawFallback) opts.sdpTransform = function (sdp) { return safeEnhanceOpusSdp(sdp, feed.audioBitrate, feed.audioStandard, app.tx.videoBitrate); };
         var call = app.tx.peer.call(viewerId, feed.stream, opts);
         if (!call) return;
 
-        var entry = { call: call, lastBytes: 0, lastTs: Date.now(), kbps: 0 };
+        var entry = { call: call, lastBytes: 0, lastTs: Date.now(), kbps: 0, fps: 0, limitReason: 'none' };
         viewer.calls.set(feed.streamId, entry);
 
         var pc = call.peerConnection;
@@ -2501,7 +2624,11 @@
               p.encodings[0].maxBitrate = app.tx.videoBitrate;
               p.encodings[0].maxFramerate = targetFps;
               p.encodings[0].scaleResolutionDownBy = scaleDown;
-              p.degradationPreference = app.tx.priorityMode === 'SHARP_1080P' ? 'maintain-resolution' : 'maintain-framerate';
+              p.encodings[0].priority = 'high';
+              p.encodings[0].networkPriority = 'high';
+              p.degradationPreference = app.tx.priorityMode === 'SHARP_1080P'
+                ? 'maintain-resolution'
+                : (app.tx.priorityMode === 'BALANCED' ? 'balanced' : 'maintain-framerate');
             } else if (sender.track.kind === 'audio') {
               p.encodings[0].maxBitrate = clampAudioBps(feed.audioBitrate);
               p.encodings[0].priority = 'high';
@@ -2522,15 +2649,23 @@
           var vt = feed.stream.getVideoTracks()[0];
           if (!vt) return;
           var s = vt.getSettings ? vt.getSettings() : {};
-          var fps = Math.round(s.frameRate || feed.targetFps || 60);
+          var capFps = Math.round(s.frameRate || feed.targetFps || 60);
           var target = feed.targetFps || 60;
           var kbps = 0;
+          var encFps = 0;
+          var lim = 'none';
           app.tx.viewers.forEach(function (v) {
             var e = v.calls.get(feed.streamId);
-            if (e && e.kbps > kbps) kbps = e.kbps;
+            if (e) {
+              if (e.kbps > kbps) kbps = e.kbps;
+              if (e.fps > encFps) encFps = e.fps;
+              if (e.limitReason && e.limitReason !== 'none') lim = e.limitReason;
+            }
           });
-          el.className = 'tx-telemetry ' + (fps >= target - 3 ? 'fps-ok' : 'fps-warn');
-          el.textContent = fps + '/' + target + ' FPS · ' + (s.width || 1920) + 'x' + (s.height || 1080) + (kbps > 0 ? (' · ' + (kbps / 1000).toFixed(1) + 'M') : '');
+          var shownFps = encFps > 0 ? encFps : capFps;
+          var limTag = lim === 'cpu' ? ' [CPU]' : (lim === 'bandwidth' ? ' [BW]' : (capFps < target - 5 ? ' [CAM]' : ''));
+          el.className = 'tx-telemetry ' + (shownFps >= target * 0.88 ? 'fps-ok' : 'fps-warn');
+          el.textContent = shownFps + '/' + target + ' FPS · ' + (s.width || 1920) + 'x' + (s.height || 1080) + (kbps > 0 ? (' · ' + (kbps / 1000).toFixed(1) + 'M') : '') + limTag;
         });
       }
 
@@ -2543,12 +2678,16 @@
             try {
               var stats = await ce.call.peerConnection.getStats();
               stats.forEach(function (rep) {
-                if (rep.type === 'outbound-rtp' && rep.kind === 'video' && rep.bytesSent) {
-                  var now = Date.now();
-                  var dt = (now - ce.lastTs) / 1000;
-                  if (dt > 0.5 && ce.lastBytes > 0) ce.kbps = Math.round(((rep.bytesSent - ce.lastBytes) * 8) / dt / 1000);
-                  ce.lastBytes = rep.bytesSent;
-                  ce.lastTs = now;
+                if (rep.type === 'outbound-rtp' && rep.kind === 'video') {
+                  if (rep.bytesSent) {
+                    var now = Date.now();
+                    var dt = (now - ce.lastTs) / 1000;
+                    if (dt > 0.5 && ce.lastBytes > 0) ce.kbps = Math.round(((rep.bytesSent - ce.lastBytes) * 8) / dt / 1000);
+                    ce.lastBytes = rep.bytesSent;
+                    ce.lastTs = now;
+                  }
+                  if (rep.framesPerSecond !== undefined) ce.fps = Math.round(rep.framesPerSecond);
+                  if (rep.qualityLimitationReason) ce.limitReason = rep.qualityLimitationReason;
                 }
               });
             } catch (e) {}
@@ -2649,7 +2788,7 @@
 
       function initReceiver(roomCode) {
         loadRxSaved(roomCode || 'local');
-        app.rx.bufferMs = app.rx.saved.bufferMs || 350;
+        app.rx.bufferMs = app.rx.saved.bufferMs || 180;
         var recPrefs = loadRecPrefs();
         app.rx.videoRecProfile = recPrefs.videoRecProfile || 'mp4_h264';
         app.rx.audioRecFormat = recPrefs.audioRecFormat || 'opus_hq';
@@ -2669,7 +2808,7 @@
         }
 
         if (app.rx.telemetryTimer) clearInterval(app.rx.telemetryTimer);
-        app.rx.telemetryTimer = setInterval(updateRxTelemetryDom, 1000);
+        app.rx.telemetryTimer = setInterval(updateRxTelemetryDom, 1500);
         if (app.rx.statsTimer) clearInterval(app.rx.statsTimer);
         app.rx.statsTimer = setInterval(pollRxStats, 3000);
         if (app.rx.ytSyncTimer) clearInterval(app.rx.ytSyncTimer);
@@ -5160,8 +5299,8 @@
             var p = JSON.parse(raw);
             app.rx.saved = {
               layoutMode: p.layoutMode || 'grid',
-              bufferMs: p.bufferMs || 350,
-              videoRecProfile: p.videoRecProfile || 'mov_h264',
+              bufferMs: p.bufferMs || 180,
+              videoRecProfile: p.videoRecProfile || 'mp4_h264',
               audioRecFormat: p.audioRecFormat || 'opus_hq',
               masterVolume: p.masterVolume !== undefined ? p.masterVolume : 100,
               masterEnabled: p.masterEnabled !== undefined ? p.masterEnabled : true,
@@ -5209,12 +5348,14 @@
       function bindAllUiEvents() {
         bindEvent('btnAddFrontCam', 'click', function () { addCameraFeed({ sourceValue: 'facing:user' }); });
         bindEvent('btnAddBackCam', 'click', function () { addCameraFeed({ sourceValue: 'facing:environment' }); });
+        bindEvent('btnAddObsVcam', 'click', function () { addCameraFeed({ mode: 'vcam' }); });
+        bindEvent('btnRefreshDevices', 'click', function () { refreshTxDevices(); showToast('DEVICE LIST REFRESHED', true, 1200); });
         bindEvent('btnAddPickerCam', 'click', addPickerCameraFeed);
         bindEvent('btnAddScreen', 'click', addScreenFeed);
         bindEvent('btnAddMic', 'click', function () { addMicFeed(); });
 
+        bindEvent('btnCardObsVcam', 'click', function () { addCameraFeed({ mode: 'vcam' }); });
         bindEvent('btnCardFrontCam', 'click', function () { addCameraFeed({ sourceValue: 'facing:user' }); });
-        bindEvent('btnCardBackCam', 'click', function () { addCameraFeed({ sourceValue: 'facing:environment' }); });
         bindEvent('btnCardScreen', 'click', addScreenFeed);
         bindEvent('btnCardMic', 'click', function () { addMicFeed(); });
         bindEvent('btnRestoreTx', 'click', restoreSavedTxFeeds);
